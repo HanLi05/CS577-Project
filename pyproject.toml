@@ -11,11 +11,15 @@ dependencies = ["pandas>=2.2", "pyarrow>=18", "requests>=2.32", "beautifulsoup4>
 
 [project.optional-dependencies]
 dev = ["pytest>=8"]
+models = ["numpy>=1.26,<3", "scipy>=1.11,<2", "scikit-learn>=1.5,<1.6", "torch==2.8.0", "sentence-transformers==5.1.1", "transformers>=4.41,<5"]
 
 [project.scripts]
 golf-match = "golf_matching.cli:main"
 
+[tool.hatch.build.targets.wheel]
+packages = ["src/golf_matching", "models"]
+
 [tool.pytest.ini_options]
-pythonpath = ["src"]
+pythonpath = ["src", "."]
 testpaths = ["tests"]
 

@@ -1,8 +1,10 @@
 # Golf interviews and round performance
 
-This repository implements the **data preparation stage** of the research in
+This repository implements **data preparation and prediction experiments** for the research in
 [proposal.md](proposal.md): testing whether pre-tournament and post-round
 interview language helps predict a golfer's next-round performance beyond scoring statistics.
+
+For model setup, frozen datasets, training, and evaluation, see [models/README.md](models/README.md). Results are summarized in [reports/experiment_summary.md](reports/experiment_summary.md).
 
 ## Current pipeline
 
@@ -30,8 +32,7 @@ Matches rely on the schedule and timing assumptions described below.
 
 Each included row represents **one interview**. `interview_stage` records when it
 occurred relative to tournament play. A `post_round_2` interview contains round-2
-strokes; a `pre_round_1` interview has no completed round or score. Next-round
-targets, features, and models have not been built yet.
+strokes; a `pre_round_1` interview has no completed round or score. The separate `models/` package constructs next-round targets and features and runs regression, binary classification, frozen text, and attention experiments. Collection outputs remain interview-level records.
 
 ## Important files
 
@@ -57,23 +58,20 @@ Decision CSVs are intended for version control. **Raw downloads and processed
 outputs are ignored by Git**, so teammates need to generate them locally using
 the commands below.
 
-## Next steps
+## Research follow-up
 
-1. **Check the matching quality:** evaluate a sample of date-based assignments
-   under the [current matching policy](#interview-stage-assignment).
-   Resolve scoring-format eligibility and multiple interviews per player-stage.
-2. **Build the prediction datasets:** for regression, pair pre-tournament
-   interviews with round 1 and post-round 1–3 interviews with round `r + 1`.
-   Require a complete target score at this step. Classification uses only
-   post-round 1–3 interviews to compare consecutive rounds in the same event.
-   Calculate field-relative scores using all complete player-rounds in
-   `scores.parquet`.
-3. **Build features:** derive answer-only, Q&A, and forward-looking text variants
-   plus scoring features available before the predicted round. The selected-event
-   score corpus does not provide complete career histories.
-4. **Run the proposed experiments:** create tournament-year grouped splits, then
-   implement the statistical/language baselines and neural models in
-   [proposal.md](proposal.md).
+1. **Audit timing and matching:** inspect the blind review worksheet and known
+   schedule/date conflicts before treating model differences as reliable.
+2. **Rebuild prediction snapshots when scope changes:** `models.dataset` now
+   implements next-round targets, required histories, deduplication and fixed
+   random event-grouped splits. Keep existing snapshots unchanged.
+3. **Extend features:** answer/Q&A and current-event statistics are implemented;
+   forward-looking extraction and complete past-only player histories remain
+   follow-up work.
+4. **Evaluate additional hypotheses:** the shared modeling package includes
+   regression, improvement classification, controls, attention and independent
+   blending. See [models/README.md](models/README.md) and
+   [reports/experiment_summary.md](reports/experiment_summary.md).
 
 ## Decisions and assumptions
 
@@ -348,3 +346,7 @@ print(matches.groupby(["status", "reason"]).size().sort_values(ascending=False))
 
 Runtime dependencies are pandas, PyArrow, Requests, and Beautiful Soup; pytest
 is a dev extra. `pyproject.toml` and `uv.lock` define the environment.
+
+## Modeling package
+
+The shared modeling implementation lives in `models/`, with JSON experiment configs and tests in `tests/modeling/`. Install optional model dependencies with `uv sync --python 3.12 --extra models --extra dev --locked`. Follow [models/README.md](models/README.md) for reproducible commands. Generated artifacts and the historical experiment archive live under ignored `outputs/`; do not commit those directories. The existing collection/matching implementation is unchanged.

@@ -1,0 +1,31 @@
+{
+  "data": "outputs/datasets/2015_2020",
+  "embeddings": "outputs/embeddings/2015_2020",
+  "kind": "attention",
+  "task": "regression",
+  "outcome": "next",
+  "representation": "answers",
+  "pooling": [
+    "mean_pool",
+    "attention"
+  ],
+  "seeds": [
+    42,
+    43,
+    44
+  ],
+  "output": "outputs/runs/attention",
+  "architecture": {
+    "width": 64,
+    "layers": 2,
+    "heads": 2,
+    "dropout": 0.1
+  },
+  "training": {
+    "learning_rate": 0.0003,
+    "weight_decay": 0.001,
+    "batch_size": 64,
+    "max_epochs": 30,
+    "patience": 5
+  }
+}
