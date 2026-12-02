@@ -124,3 +124,66 @@ Core collection tests remain unchanged. Modeling tests live in `tests/modeling/`
 Only code, configs, tests and concise reports belong in Git. `outputs/` is ignored and contains datasets, caches, model weights, predictions, logs and the preserved `outputs/legacy_models/` archive. Archived scripts describe the original experimental layout and are reference material, not supported entry points. New code never imports or depends on that archive. Use this README for commands.
 
 See `reports/experiment_summary.md` for results. The test split has already been inspected repeatedly; small improvements are exploratory. Known timing errors and missing player-history controls remain. Reserve a fresh final evaluation once the methodology is fixed.
+
+## Historical player statistics
+
+`models/history_sources.py` builds full-field prior scoring records independently of interview collection. `models/history.py` attaches recent/longer-term scoring averages, variability, and available-history counts to a new immutable snapshot. `reports/player_history.md` records the initial development comparison; it does not replace the historical reports above.
+
+The six added columns are `history_mean_8`, `history_mean_50`, `history_std_50` (sample standard deviation), `history_n_rounds`, `history_missing`, and `history_std_missing`. Averages use up to the last 8/50 eligible rounds, with no minimum-history exclusion. Missing continuous values are imputed from training rows; entirely missing training columns use a zero computational fallback plus explicit missing flags. Counts refer to this data source, not full career history.
+
+History uses other tournaments completed strictly before `min(interview_date, current_event_start_date)`. Current-event performance remains in the original feature block. Since the development splits are random, all source events assigned validation/test are excluded from the historical reference pool, including when constructing later training features. Eligible source events outside the interview snapshot still contribute. This conservative policy prevents held-out outcomes from entering later training covariates; a future chronological evaluation can define a different information policy explicitly.
+
+### Source eligibility and evidence
+
+`data/decisions/history_events.csv` is a separate, versioned source-scoring policy. It does not modify the collector's decisions or human validation records. `include` requires individual Medal scoring, a single documented 18-hole course, final event status, and agreeing provider/schedule dates. Known format and multi-course exceptions are excluded; unknown or conflicting records stay pending. The initial source range is 2013–2020, including a two-year warm-up.
+
+The `espn_final_metadata_v1` method records the public event URL and the cached response hash. For these rows, `date_status=verified` means checked against the provider's final-event records and the cached schedule. It does **not** mean independently established player completion timestamps or an exhaustive weather/interview audit. Source errors remain possible. The separate disrupted-interview review is still needed before final research conclusions.
+
+To discover/inspect the source inventory in a fresh output location:
+
+```bash
+uv run --extra models python -m models.history_sources \
+  --start-year 2013 --end-year 2020 --output outputs/history/inventory_2013_2020
+
+# Optional: generate a NEW policy proposal from public final-event metadata.
+# Review it before replacing any saved policy decisions.
+uv run --extra models python -m models.history_policy \
+  --inventory outputs/history/inventory_2013_2020/candidate_events.csv \
+  --scored-events outputs/history/inventory_2013_2020/exclusions.csv \
+  --output outputs/history/proposed_events.csv
+
+uv run --extra models python -m models.history_sources \
+  --start-year 2013 --end-year 2020 --events data/decisions/history_events.csv \
+  --offline --output outputs/history/2013_2020_v1
+```
+
+The first command fetches missing annual files using the existing immutable HTTP cache. It makes no event approvals. The policy command also supports `--offline` once its event metadata is cached. An empty or incomplete approved policy is allowed and yields explicit exclusions and missing histories, not guessed scores.
+
+### Enrich and compare
+
+Use an existing verified source snapshot, or build a new named development cohort once with `models.dataset`. The initial run used a new `outputs/datasets/2015_2020_history_base` snapshot because the exact historical artifact was absent. Enrichment copies its original example columns, interviews, scores, audit files, and saved split mapping unchanged; it never reassigns splits. The new manifest records parent hashes, history inputs, feature policy, and provenance. Loaders reject changes to files listed in an enriched snapshot manifest.
+
+```bash
+uv run --extra models python -m models.history \
+  --snapshot outputs/datasets/2015_2020_history_base \
+  --history outputs/history/2013_2020_v1 \
+  --output outputs/datasets/2015_2020_history_v1
+
+# The enriched prediction file has new bytes, so its cache is new too.
+uv run --extra models python -m models.text_encoder \
+  --data outputs/datasets/2015_2020_history_v1 --representation answers \
+  --output outputs/embeddings/2015_2020_history_v1
+
+for task in regression classification; do
+  for variant in current extended current_text extended_text; do
+    uv run --extra models python -m models.train \
+      --config "models/configs/history_${task}_${variant}.json"
+  done
+done
+```
+
+Use fresh output names when rerunning; none of these commands overwrites a snapshot, corpus, policy, embedding cache, or model run. On this working branch the initial artifacts already exist locally under the paths above and are ignored by Git.
+
+The eight configs hold the cohort, splits, hyperparameter grids, and frozen answer encoder constant. `statistics_feature_set` selects `current` (the unchanged default), `history`, or `current_history`. Both text variants use the same scaled frozen answer embeddings. Classification keeps the existing post-round subset and improvement definition.
+
+All history configs set `development_only=true`: task selection removes test rows before model fitting, prediction, label export, and metric reporting. Reports show validation metrics and preserve the full snapshot only for identity/hash validation. Old configs retain their previous evaluation behavior. New history/development options currently support linear models; neural requests fail explicitly instead of ignoring them. These validation comparisons are exploratory and do not establish an untouched final evaluation.
