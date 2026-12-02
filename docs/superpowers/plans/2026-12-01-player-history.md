@@ -1,6 +1,6 @@
 # Historical Player Statistics Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. This document is planning only; do not begin implementation as part of the current request.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. The user subsequently authorized implementation on the separate `feature/player-history` branch.
 
 **Goal:** Add prior-tournament player-scoring history and determine whether it strengthens the statistical baseline and changes the measured contribution of interview text.
 

@@ -92,6 +92,10 @@ def event_bootstrap(predictions, task, candidate, baseline, metric, draws=2000, 
                 events=len(groups), draws=len(differences), positive_favors_candidate=True)
 
 def write_run(output, predictions, task, metadata, fitted):
+    development = metadata.get('config', {}).get('development_only', False)
+    if development and predictions.split.eq('test').any():
+        raise ValueError('Development run must not contain test predictions or labels')
+    report_split = 'test' if 'test' in set(predictions.split) else 'validation'
     thresholds = metadata.get('thresholds', {})
     metrics = evaluate_predictions(predictions, task, thresholds)
     metadata.update(task=task, metrics=metrics)
@@ -99,28 +103,30 @@ def write_run(output, predictions, task, metadata, fitted):
         summaries = {}
         for family in sorted({name.rsplit('_', 1)[0] for name in metadata['runs']}):
             members = [name for name in metadata['runs'] if name.rsplit('_', 1)[0] == family]
-            test = [metrics[name]['test']['all'] for name in members]
+            reported = [metrics[name][report_split]['all'] for name in members]
             selected = ['MAE', 'RMSE'] if task == 'regression' else ['accuracy', 'balanced_accuracy', 'macro_F1', 'ROC_AUC']
-            summaries[family] = {key: dict(mean=float(np.mean([v[key] for v in test])),
-                                           std=float(np.std([v[key] for v in test]))) for key in selected}
+            summaries[family] = {key: dict(mean=float(np.mean([v[key] for v in reported])),
+                                           std=float(np.std([v[key] for v in reported]))) for key in selected}
         metadata['seed_summary'] = summaries
     predictions.to_csv(output / 'predictions.csv', index=False)
     (output / 'metadata.json').write_text(json.dumps(metadata, indent=2))
     with (output / 'models.pkl').open('wb') as stream:
         pickle.dump(fitted, stream)
     lines = ['# Model run', '', f'Task: {task}. Outcomes and splits are specified in config.json.', '',
-             '| Model | Test metrics |', '|---|---|']
+             f'| Model | {report_split.capitalize()} metrics |', '|---|---|']
     for name, splits in metrics.items():
-        value = splits.get('test', {}).get('all', {})
+        value = splits.get(report_split, {}).get('all', {})
         lines.append(f'| {name} | ' + ', '.join(f'{k}: {v:.4f}' for k, v in value.items()
                                               if k in ['MAE', 'RMSE', 'accuracy', 'balanced_accuracy', 'macro_F1', 'ROC_AUC'] and v is not None) + ' |')
     lines += ['', 'Settings were selected on validation data; no refit or test-based model selection. Known timing assumptions and repeated test use remain limitations. Classification accuracy alone is not evidence of added text information.']
+    if development:
+        lines += ['', 'Development-only run: test rows were excluded before feature fitting, predictions and label export. Validation metrics reflect hyperparameter selection; they are not an independent final evaluation.']
     if metadata.get('seed_summary'):
-        lines += ['', '## All-seed test summary', '', 'Population standard deviation across seeds; not an event confidence interval.', '']
+        lines += ['', f'## All-seed {report_split} summary', '', 'Population standard deviation across seeds; not an event confidence interval.', '']
         for family, values in metadata['seed_summary'].items():
             lines.append(f"{family}: " + ', '.join(f"{key} {value['mean']:.4f} ± {value['std']:.4f}" for key, value in values.items()))
     (output / 'REPORT.md').write_text('\n'.join(lines) + '\n')
-    print(json.dumps({n: s.get('test', {}).get('all') for n, s in metrics.items()}, indent=2))
+    print(json.dumps({n: s.get(report_split, {}).get('all') for n, s in metrics.items()}, indent=2))
 
 
 

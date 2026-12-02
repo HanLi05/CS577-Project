@@ -1,6 +1,6 @@
 # Historical player statistics: proposed design
 
-Status: planning only. This is a proposed design for item 3 of the user's research priorities, not an approved implementation or a new experiment result.
+Status: the user authorized implementation of this plan on a separate branch. Experimental results are reported separately in `reports/player_history.md`.
 
 ## Intent and boundaries
 
@@ -28,7 +28,7 @@ Do not change raw data, manual review records, existing snapshots, historical re
 2. **All eligible annual scoring records — recommended:** aggregate the existing raw annual files independently of interview collection. This adds source eligibility/date work, but addresses the proposal's intended historical control much better.
 3. **Published rankings or a fitted player-rating system:** potentially useful later, but introduces a new source, ID mappings, or a separate estimation problem. Exclude from this milestone.
 
-These are assistant recommendations, including the window sizes below; the user has not separately selected those details.
+The user authorized the plan with these proposed defaults, including the fixed window sizes below.
 
 ## Historical scoring corpus
 

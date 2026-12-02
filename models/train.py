@@ -20,7 +20,8 @@ def train_linear(config, output):
         if any('bert_' + representation in name for name in names):
             cache, _ = load_embeddings(config['embeddings'], representation, full, config['data'])
             embeddings[representation] = cache['mean_vectors'][keep]
-    features, transforms = build_features(data, text, train, names, embeddings)
+    features, transforms = build_features(data, text, train, names, embeddings,
+        statistics_feature_set=config.get('statistics_feature_set', 'current'))
     pred = data[['interview_id', 'event_key', 'stage', 'split']].copy()
     pred['label'] = y
     models, thresholds, tuning = {}, {}, {}
@@ -45,7 +46,8 @@ def train_linear(config, output):
         print(f'Fitted {name}', flush=True)
     metadata = dict(config=config, thresholds=thresholds, tuning=tuning,
                     class_balance={s: dict(n=int((data.split == s).sum()), improved=int(y[data.split == s].sum()))
-                                   for s in ['train', 'validation', 'test']} if config['task'] == 'classification' else None)
+                                   for s in ['train', 'validation', 'test'] if s in set(data.split)}
+                                 if config['task'] == 'classification' else None)
     write_run(output, pred, config['task'], metadata, dict(models=models, transforms=transforms))
 
 
@@ -62,6 +64,11 @@ def main():
             config[key] = getattr(args, key)
     if config['task'] not in ['regression', 'classification']:
         raise ValueError('task must be regression or classification')
+    feature_set = config.get('statistics_feature_set', 'current')
+    if feature_set not in {'current', 'history', 'current_history'}:
+        raise ValueError(f'Unknown statistics feature set: {feature_set}')
+    if config.get('kind', 'linear') != 'linear' and (config.get('development_only', False) or feature_set != 'current'):
+        raise ValueError('Historical feature sets and development_only currently support linear models only')
     output = Path(config['output'])
     if output.exists():
         raise ValueError('Use a new run directory; existing results are never overwritten')

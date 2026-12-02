@@ -77,9 +77,15 @@ def assign_splits(data, seed=42):
 
 def load_snapshot(directory):
     directory = Path(directory)
+    manifest_path = directory / 'manifest.json'
+    if manifest_path.exists():
+        manifest = json.loads(manifest_path.read_text())
+        for name, digest in manifest.get('files', {}).items():
+            if Path(name).name != name or not (directory / name).is_file() or sha256(directory / name) != digest:
+                raise ValueError(f'Snapshot file hash changed or invalid: {name}')
     data = pd.read_parquet(directory / 'prediction_dataset.parquet')
     interviews = pd.read_parquet(directory / 'interviews.parquet')
-    splits = pd.read_csv(directory / 'event_splits.csv')
+    splits = pd.read_csv(directory / 'event_splits.csv', dtype=str, keep_default_na=False)
     if data.interview_id.duplicated().any() or interviews.interview_id.duplicated().any():
         raise ValueError('Duplicate interview IDs in snapshot')
     if splits.event_key.duplicated().any():
@@ -95,11 +101,17 @@ def load_snapshot(directory):
 
 
 def prepare_task_data(config):
+    if not isinstance(config.get('development_only', False), bool):
+        raise ValueError('development_only must be a boolean')
     full, text = load_snapshot(config['data'])
     task, outcome = config['task'], config.get('outcome', 'next')
     keep = (full.stage.eq('post').to_numpy() if task == 'classification' or outcome != 'next'
             else np.ones(len(full), dtype=bool))
+    if config.get('development_only', False):
+        keep = keep & full.split.isin(['train', 'validation']).to_numpy()
     data, text = full.loc[keep].reset_index(drop=True), text.loc[keep].reset_index(drop=True)
+    if not {'train', 'validation'}.issubset(set(data.split)):
+        raise ValueError('Task requires nonempty training and validation rows')
     if task == 'classification':
         y = (data.target.to_numpy() < data.current_relative.to_numpy() - 1e-9).astype(int)
     elif outcome == 'next':
