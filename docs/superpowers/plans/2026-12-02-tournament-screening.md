@@ -54,4 +54,4 @@
 - [x] Run the 16 fixed comparisons, with all eight configs set to development-only. Toggle modes using CLI overrides and fresh output names.
 - [x] Verify all-mode predictions match prior v2 runs exactly; verify screened IDs/labels/splits match across feature variants and contain no flagged events or test outputs. Compare all-model predictions on the same retained validation rows to screened refits.
 - [x] Report verified 325/95/230 inventory counts separately from actual model retention, metrics, class balance, pre/post effects, hashes, commands, provenance limits, and unchanged history policy.
-- [ ] Run the full locked test suite, `git diff --check`, and source/main hash checks. Commit the report; obtain one independent review, resolve important issues with failing tests, then push without including main's dirty files.
+- [x] Run the full locked test suite, `git diff --check`, and source/main hash checks. Commit the report; obtain one independent review, resolve important issues with failing tests, then push without including main's dirty files.

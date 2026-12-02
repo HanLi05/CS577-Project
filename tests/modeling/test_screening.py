@@ -104,6 +104,16 @@ def test_invalid_policy_rows_fail_before_selection(tmp_path,column,value):
     with pytest.raises(ValueError):load_exclusions(policy)
 
 
+@pytest.mark.parametrize('column,conflict',[('exclude','yes'),('event_id','9999')])
+def test_duplicate_policy_columns_cannot_silently_choose_one_value(tmp_path,column,conflict):
+    from models.screening import load_exclusions
+    policy=tmp_path/'ambiguous.csv'
+    policy.write_text(f'event_key,event_id,year,tournament,exclude,"{column}"\n'
+                      f'2015:Test,123,2015,Test,no,{conflict}\n')
+    with pytest.raises(ValueError,match='Duplicate.*column'):
+        load_exclusions(policy)
+
+
 @pytest.mark.parametrize('duplicate',['event_key','event_id'])
 def test_duplicate_event_identities_are_rejected(tmp_path,duplicate):
     from models.screening import load_exclusions

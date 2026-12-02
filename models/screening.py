@@ -1,6 +1,7 @@
 """Apply a supplied event-level heuristic without changing the frozen snapshot."""
+import csv
 import hashlib
-from io import BytesIO
+from io import BytesIO, StringIO
 from pathlib import Path
 
 import pandas as pd
@@ -23,6 +24,11 @@ def load_exclusions(path, expected_sha256=None):
     digest = hashlib.sha256(raw).hexdigest()
     if expected_sha256 is not None and digest != expected_sha256:
         raise ValueError('Tournament exclusion policy hash changed')
+    # pandas renames duplicate headers, which could hide conflicting decisions.
+    reader = csv.reader(StringIO(raw.decode('utf-8-sig')))
+    header = next((row for row in reader if any(value.strip() for value in row)), [])
+    if len(header) != len(set(header)):
+        raise ValueError('Duplicate tournament policy column names')
     policy = pd.read_csv(BytesIO(raw), dtype=str, keep_default_na=False)
     missing = set(POLICY_COLUMNS) - set(policy)
     if missing:
