@@ -1,4 +1,4 @@
-"""Run real linear models while keeping development outputs free of test rows."""
+"""Run real models while keeping development outputs free of test rows."""
 import json
 import pickle
 import sys
@@ -33,7 +33,7 @@ def run_fixture(tmp_path):
     pd.DataFrame({'event_key':['train','validation','test'], 'split':['train','validation','test']}).to_csv(source/'event_splits.csv',index=False)
     (source/'manifest.json').write_text('{}')
     embeddings = tmp_path/'embeddings'; embeddings.mkdir()
-    vectors = np.arange(len(data)*3, dtype=float).reshape(-1, 3) / 100
+    vectors = np.random.default_rng(42).normal(size=(len(data), 384)).astype(np.float32)
     np.savez(embeddings/'answers.npz', ids=data.interview_id.to_numpy(dtype=str),
              vectors=vectors, offsets=np.arange(len(data)+1), mean_vectors=vectors)
     metadata = {'input_hashes': {name:sha256(source/name) for name in
@@ -103,16 +103,37 @@ def test_legacy_task_data_keeps_test_rows(tmp_path):
     assert set(data.split)=={'train','validation','test'}
 
 
-@pytest.mark.parametrize('extra', [{'development_only':True}, {'statistics_feature_set':'current_history'}])
-def test_neural_history_requests_fail_before_loading_data(tmp_path,monkeypatch,extra):
+@pytest.mark.parametrize('task', ['regression', 'classification'])
+def test_attention_development_run_supports_history_without_test_outputs(
+        tmp_path, monkeypatch, capsys, task):
     from models.train import main
-    config=dict(data='not-present',embeddings='not-present',output=str(tmp_path/'run'),
-                kind='attention',task='regression',**extra)
+    source, embeddings, _ = run_fixture(tmp_path)
+    output = tmp_path / 'attention_run'
+    config = dict(data=str(source), embeddings=str(embeddings), output=str(output),
+                  kind='attention', task=task, representation='answers',
+                  pooling=['mean_pool', 'attention'], seeds=[42],
+                  development_only=True, statistics_feature_set='current_history',
+                  architecture={'width': 8, 'layers': 1, 'heads': 2, 'dropout': 0.1},
+                  training={'batch_size': 8, 'max_epochs': 1, 'patience': 1, 'threads': 1})
     path=tmp_path/'config.json';path.write_text(json.dumps(config))
     monkeypatch.setattr(sys,'argv',['train','--config',str(path)])
-    with pytest.raises(ValueError,match='linear'):
-        main()
-    assert not (tmp_path/'run').exists()
+    main()
+    predictions = pd.read_csv(output / 'predictions.csv')
+    assert set(predictions.split) == {'train', 'validation'}
+    assert not predictions.interview_id.str.contains('HELDOUT_SENTINEL').any()
+    assert not predictions.label.eq(123456.).any()
+    metadata = json.loads((output / 'metadata.json').read_text())
+    assert all(set(values) == {'train', 'validation'}
+               for values in metadata['metrics'].values())
+    if task == 'classification':
+        assert set(metadata['class_balance']) == {'train', 'validation'}
+    with (output / 'models.pkl').open('rb') as stream:
+        fitted = pickle.load(stream)
+    names = fitted['transform'].get_feature_names_out()
+    assert any('history_mean_8' in name for name in names)
+    report = (output / 'REPORT.md').read_text()
+    assert 'Validation metrics' in report and 'Test metrics' not in report
+    assert 'HELDOUT_SENTINEL' not in capsys.readouterr().out
 
 
 def test_manifested_snapshot_detects_modified_numeric_features(tmp_path):

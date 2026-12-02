@@ -47,7 +47,8 @@ def train_attention(config, output):
     selected = np.flatnonzero(keep)
     train_rows = data.split.eq('train').to_numpy()
     validation_rows = data.split.eq('validation').to_numpy()
-    transform = statistics_transformer().fit(data.loc[train_rows])
+    transform = statistics_transformer(config.get('statistics_feature_set', 'current')).fit(
+        data.loc[train_rows])
     numeric = transform.transform(data).astype(np.float32)
     stats = np.zeros((len(full), numeric.shape[1]), dtype=np.float32)
     stats[selected] = numeric
@@ -150,6 +151,11 @@ def train_attention(config, output):
             histories[name] = history
             run_records[name] = dict(seed=seed, best_epoch=best[3], parameters=sum(p.numel() for p in model.parameters()))
     (output / 'training_history.json').write_text(json.dumps(histories, indent=2))
+    class_balance = ({split: dict(n=int((data.split == split).sum()),
+                                  improved=int(y[data.split.eq(split).to_numpy()].sum()))
+                      for split in ['train', 'validation'] if split in set(data.split)}
+                     if not regression else None)
     write_run(output, predictions, config['task'],
-              dict(config=config, thresholds=thresholds, encoding=encoding, runs=run_records),
+              dict(config=config, thresholds=thresholds, encoding=encoding, runs=run_records,
+                   class_balance=class_balance),
               dict(transform=transform, states=states))

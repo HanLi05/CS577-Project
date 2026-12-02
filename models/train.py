@@ -72,8 +72,6 @@ def main():
     feature_set = config.get('statistics_feature_set', 'current')
     if feature_set not in {'current', 'history', 'current_history'}:
         raise ValueError(f'Unknown statistics feature set: {feature_set}')
-    if config.get('kind', 'linear') != 'linear' and (config.get('development_only', False) or feature_set != 'current'):
-        raise ValueError('Historical feature sets and development_only currently support linear models only')
     config = freeze_screening(config)
     output = Path(config['output'])
     if output.exists():

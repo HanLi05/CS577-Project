@@ -5,6 +5,8 @@ This repository implements **data preparation and prediction experiments** for t
 interview language helps predict a golfer's next-round performance beyond scoring statistics.
 
 For model setup, frozen datasets, training, and evaluation, see [models/README.md](models/README.md). Results are summarized in [reports/experiment_summary.md](reports/experiment_summary.md).
+For a map of the active experiments, run commands, and result locations, see
+[reports/README.md](reports/README.md).
 
 ## Current pipeline
 
@@ -65,9 +67,10 @@ the commands below.
 2. **Rebuild prediction snapshots when scope changes:** `models.dataset` now
    implements next-round targets, required histories, deduplication and fixed
    random event-grouped splits. Keep existing snapshots unchanged.
-3. **Extend features:** answer/Q&A and current-event statistics are implemented;
-   forward-looking extraction and complete past-only player histories remain
-   follow-up work.
+3. **Extend features:** answer/Q&A, current-event statistics, and selected
+   past-only scoring-history features are implemented. Forward-looking
+   extraction and broader, more complete career-history coverage remain
+   follow-up work; see the [player-history results](reports/player_history.md).
 4. **Evaluate additional hypotheses:** the shared modeling package includes
    regression, improvement classification, controls, attention and independent
    blending. See [models/README.md](models/README.md) and

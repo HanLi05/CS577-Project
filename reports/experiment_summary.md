@@ -1,6 +1,12 @@
 # Golf interview prediction: experiment summary
 
-These are historical exploratory results, preserved during consolidation. The dataset and saved random event-grouped 80/10/10 splits were not changed. Results are not an independent final evaluation: the test events have been inspected repeatedly, known timing mistakes remain, and player-history controls are absent.
+These are historical exploratory results, preserved during consolidation, from
+before the player-history study. The dataset and saved random event-grouped
+80/10/10 splits were not changed. Results are not an independent final
+evaluation: the test events have been inspected repeatedly and known timing
+mistakes remain. Later development-only history and language comparisons are
+documented in [player_history.md](player_history.md); see [the experiment
+index](README.md) for current scope and reproduction guidance.
 
 ## Snapshot and targets
 
@@ -44,7 +50,12 @@ Text contains recoverable information about completed performance. This does not
 
 The schedule-based matching rule has confirmed round conflicts in the 2015 Open, 2016 US Open and 2018 HSBC examples. See [data_audit.md](data_audit.md). The 89 heuristic score flags are not an error rate and must not be automatically relabeled. Transcript score mentions can be wrong too.
 
-Next priorities: complete blind timing review, conservatively correct/quarantine unresolved examples, test forward-looking evidence extraction, add past-only player-history controls, and reserve a final untouched evaluation. Avoid tuning architectures until a desired test score appears.
+Remaining priorities include completing the blind timing review, conservatively
+correcting or quarantining unresolved examples, testing forward-looking evidence
+extraction, and reserving a final untouched evaluation. Past-only history
+features were added in the later development study; that work and its limits are
+reported in [player_history.md](player_history.md). Avoid tuning architectures
+until a desired test score appears.
 
 ## Reproduction after consolidation
 

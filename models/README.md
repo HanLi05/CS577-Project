@@ -2,6 +2,9 @@
 
 A single modeling package for the existing interview collection pipeline. Run commands from the repository root. The collector remains in `src/golf_matching/`; modeling never edits its decision worksheets.
 
+For an experiment-by-experiment index, run commands, and report/output locations,
+see [reports/README.md](../reports/README.md).
+
 ## Setup
 
 Use Python 3.12. Install the core, model and test dependencies:
@@ -123,7 +126,13 @@ Core collection tests remain unchanged. Modeling tests live in `tests/modeling/`
 
 Only code, configs, tests and concise reports belong in Git. `outputs/` is ignored and contains datasets, caches, model weights, predictions, logs and the preserved `outputs/legacy_models/` archive. Archived scripts describe the original experimental layout and are reference material, not supported entry points. New code never imports or depends on that archive. Use this README for commands.
 
-See `reports/experiment_summary.md` for results. The test split has already been inspected repeatedly; small improvements are exploratory. Known timing errors and missing player-history controls remain. Reserve a fresh final evaluation once the methodology is fixed.
+See [reports/experiment_summary.md](../reports/experiment_summary.md) for the
+earlier experiments and [reports/player_history.md](../reports/player_history.md)
+for the later development-only history and language comparisons. The earlier
+test split has been inspected repeatedly, and known timing errors remain; neither
+report is an independent final evaluation. History features are implemented for
+the selected scoring corpus, but this is not a complete career-history source.
+Reserve a fresh final evaluation once the methodology is fixed.
 
 ## Historical player statistics
 
@@ -178,6 +187,10 @@ uv run --extra models python -m models.text_encoder \
   --data outputs/datasets/2015_2020_history_v2 --representation answers \
   --output outputs/embeddings/2015_2020_history_v2
 
+uv run --extra models python -m models.text_encoder \
+  --data outputs/datasets/2015_2020_history_v2 --representation qa \
+  --output outputs/embeddings/2015_2020_history_v2
+
 for task in regression classification; do
   for variant in current extended current_text extended_text; do
     uv run --extra models python -m models.train \
@@ -190,7 +203,45 @@ Use fresh output names when rerunning; none of these commands overwrites a snaps
 
 The eight configs hold the cohort, splits, hyperparameter grids, and frozen answer encoder constant. `statistics_feature_set` selects `current` (the unchanged default), `history`, or `current_history`. Both text variants use the same scaled frozen answer embeddings. Classification keeps the existing post-round subset and improvement definition.
 
-All history configs set `development_only=true`: task selection removes test rows before model fitting, prediction, label export, and metric reporting. Reports show validation metrics and preserve the full snapshot only for identity/hash validation. Old configs retain their previous evaluation behavior. New history/development options currently support linear models; neural requests fail explicitly instead of ignoring them. These validation comparisons are exploratory and do not establish an untouched final evaluation.
+All history configs set `development_only=true`: task selection removes test rows before model fitting, prediction, label export, and metric reporting. Reports show validation metrics and preserve the full snapshot only for identity/hash validation. Old configs retain their previous evaluation behavior. Linear and attention models support current/history feature sets in development-only mode; the encoder remains frozen in attention runs. These validation comparisons are exploratory and do not establish an untouched final evaluation.
+
+### Matched language-method comparisons
+
+The expanded experiment reuses this same cohort and saved split to compare history
+with four existing text representations: answer-only and Q&A TF-IDF, plus frozen
+MiniLM answer-only and Q&A embeddings. For each frozen-embedding representation,
+both raw and training-scaled variants are retained. The linear configs fit each
+representation with current statistics and again with current statistics plus
+history. They also retain language-only and statistics-only baselines. All
+vectorizers and scalers are fitted on training rows only.
+
+Attention configs compare uniform mean pooling with learned attention over the
+same frozen answer or Q&A segment vectors, each with current statistics and with
+current statistics plus history. They use the existing architecture, validation
+early stopping, and seeds 42, 43, and 44. Attention changes the segment aggregator
+and prediction head; it does not fine-tune MiniLM.
+
+The configs cover both tasks and default to `development_only=true`; neither
+linear nor attention runs produce test predictions, labels, or metrics:
+
+```bash
+for task in regression classification; do
+  for feature_set in current extended; do
+    uv run --extra models python -m models.train \
+      --config "models/configs/history_language_${task}_${feature_set}.json"
+  done
+  for representation in answers qa; do
+    for feature_set in current extended; do
+      uv run --extra models python -m models.train \
+        --config "models/configs/history_attention_${task}_${representation}_${feature_set}.json"
+    done
+  done
+done
+```
+
+See [the expanded results](../reports/player_history.md#expanded-language-method-comparison)
+for validation metrics and limitations. Fine-tuning, forward-looking text
+selection, and architecture/window searches remain out of scope.
 
 ## Tournament scheduling screen
 
@@ -215,6 +266,6 @@ uv run --extra models python -m models.train \
   --output outputs/runs/screening_regression_extended_screened_v1
 ```
 
-The eight `screening_{regression|classification}_{current|extended|current_text|extended_text}.json` configs reuse the previous frozen inputs and grids and default to `screened`, `development_only=true`. Use each under both modes for the full 16-run comparison. Choose fresh output names for reruns; existing runs are never overwritten. The common data-preparation path also applies screening to existing attention runs, but the pre-existing restriction on neural historical feature sets/development-only options remains.
+The eight `screening_{regression|classification}_{current|extended|current_text|extended_text}.json` configs reuse the previous frozen inputs and grids and default to `screened`, `development_only=true`. Use each under both modes for the full 16-run comparison. Choose fresh output names for reruns; existing runs are never overwritten. The common data-preparation path also applies screening to attention and language-method runs; the expanded NLP screening results are in [player_history.md](../reports/player_history.md#expanded-language-methods-with-tournament-screening).
 
 Each CLI run writes `tournament_screening.csv` with per-event identities, original split, pre/post counts, supplied flag, and actual selection; when a policy is supplied it also copies the original CSV bytes to `tournament_exclusions.csv`. Config/metadata record the mode, policy hash, artifact hashes, and retention counts before task/development restrictions. Hash changes during fitting prevent publication of predictions and metrics. [The screening report](../reports/tournament_screening.md) separates inventory coverage, modeling retention, and model results; absolute metrics across different cohorts do not establish a benefit from screening.
