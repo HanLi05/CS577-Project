@@ -32,10 +32,10 @@
 
 **Interfaces:** `load_exclusions(path, expected_sha256=None) -> DataFrame` with source hash in attrs; `event_screening(config, full) -> DataFrame` of per-event identities, counts, flag and selection; `tournament_mask(config, full) -> ndarray[bool]`; `screening_summary(audit) -> dict`.
 
-- [ ] Write failing behavior tests for yes/no filtering, all/default compatibility, invalid mode/flag, duplicates, missing coverage, key/name/year consistency, ID/year mismatch, future policy rows, and policy hash changes. Exercise actual CSV parsing and snapshot preparation.
-- [ ] Run `.venv/bin/python -m pytest tests/modeling/test_screening.py -q`; expect missing feature failures.
-- [ ] Implement validation and apply the mask in `prepare_task_data` before targets or trainable transforms. Preserve `full` and original-position mask for embedding validation.
-- [ ] Run targeted tests plus the complete suite; expect all passing. Commit policy, implementation, and tests.
+- [x] Write failing behavior tests for yes/no filtering, all/default compatibility, invalid mode/flag, duplicates, missing coverage, key/name/year consistency, ID/year mismatch, future policy rows, and policy hash changes. Exercise actual CSV parsing and snapshot preparation.
+- [x] Run `.venv/bin/python -m pytest tests/modeling/test_screening.py -q`; expect missing feature failures.
+- [x] Implement validation and apply the mask in `prepare_task_data` before targets or trainable transforms. Preserve `full` and original-position mask for embedding validation.
+- [x] Run targeted tests plus the complete suite; expect all passing. Commit policy, implementation, and tests.
 
 ## Task 2: CLI controls, run provenance, and exclusion isolation
 
@@ -43,15 +43,15 @@
 
 **Interfaces:** CLI/config options in the design; record frozen policy SHA-256, exact policy copy, `tournament_screening.csv`, and summary under run config. Existing run artifact APIs remain compatible.
 
-- [ ] Write failing real-run tests for CLI override precedence, excluded IDs/test labels absent, paired text/statistic mask alignment, exclusion-target perturbation invariance, required training/validation splits, and policy change before predictions are written. Test both tasks with small real linear fits.
-- [ ] Implement controls and provenance, with a final policy-integrity check in `write_run`. Verify shared neural preparation respects the selection mask without adding an architecture experiment.
-- [ ] Run targeted tests and the full suite. Commit code, docs, configs, and tests.
+- [x] Write failing real-run tests for CLI override precedence, excluded IDs/test labels absent, paired text/statistic mask alignment, exclusion-target perturbation invariance, required training/validation splits, and policy change before predictions are written. Test both tasks with small real linear fits.
+- [x] Implement controls and provenance, with a final policy-integrity check in `write_run`. Verify shared neural preparation respects the selection mask without adding an architecture experiment.
+- [x] Run targeted tests and the full suite. Commit code, docs, configs, and tests.
 
 ## Task 3: Run matched conditions and write results
 
 **Files:** create `reports/tournament_screening.md`; all fitted artifacts go to ignored `outputs/runs/screening_{task}_{variant}_{mode}_v1`.
 
-- [ ] Run the 16 fixed comparisons, with all eight configs set to development-only. Toggle modes using CLI overrides and fresh output names.
-- [ ] Verify all-mode predictions match prior v2 runs exactly; verify screened IDs/labels/splits match across feature variants and contain no flagged events or test outputs. Compare all-model predictions on the same retained validation rows to screened refits.
-- [ ] Report verified 325/95/230 inventory counts separately from actual model retention, metrics, class balance, pre/post effects, hashes, commands, provenance limits, and unchanged history policy.
+- [x] Run the 16 fixed comparisons, with all eight configs set to development-only. Toggle modes using CLI overrides and fresh output names.
+- [x] Verify all-mode predictions match prior v2 runs exactly; verify screened IDs/labels/splits match across feature variants and contain no flagged events or test outputs. Compare all-model predictions on the same retained validation rows to screened refits.
+- [x] Report verified 325/95/230 inventory counts separately from actual model retention, metrics, class balance, pre/post effects, hashes, commands, provenance limits, and unchanged history policy.
 - [ ] Run the full locked test suite, `git diff --check`, and source/main hash checks. Commit the report; obtain one independent review, resolve important issues with failing tests, then push without including main's dirty files.
