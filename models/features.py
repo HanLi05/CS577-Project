@@ -11,13 +11,24 @@ from sklearn.feature_extraction.text import TfidfVectorizer
 from .dataset import sha256
 
 
-def statistics_transformer():
-    return ColumnTransformer([
+def statistics_transformer(feature_set='current'):
+    if feature_set not in {'current', 'history', 'current_history'}:
+        raise ValueError(f'Unknown statistics feature set: {feature_set}')
+    current = [
         ('scores', make_pipeline(SimpleImputer(strategy='median', add_indicator=True),
                                  StandardScaler()), ['current_relative', 'tournament_average']),
         ('round', OneHotEncoder(categories=[[0, 1, 2, 3]], sparse_output=False,
                                handle_unknown='ignore'), ['current_round']),
-    ])
+    ]
+    history = [
+        ('history_values', make_pipeline(
+            SimpleImputer(strategy='median', keep_empty_features=True), StandardScaler()),
+         ['history_mean_8', 'history_mean_50', 'history_std_50']),
+        ('history_count', StandardScaler(), ['history_n_rounds']),
+        ('history_missing', 'passthrough', ['history_missing', 'history_std_missing']),
+    ]
+    return ColumnTransformer((current if feature_set != 'history' else []) +
+                             (history if feature_set != 'current' else []))
 
 
 def text_variants(interviews):
@@ -47,13 +58,13 @@ def load_embeddings(directory, representation, data, snapshot):
     return result, metadata
 
 
-def build_features(data, text, train, model_names, embeddings):
+def build_features(data, text, train, model_names, embeddings, statistics_feature_set='current'):
     """Never fits on validation/test rows. No target columns enter feature selection."""
     transforms, features = {}, {}
     required = set(model_names)
     required.update(name.removeprefix('combined_') for name in model_names if name.startswith('combined_'))
     if 'statistics' in required or any(n.startswith('combined_') for n in required):
-        transform = statistics_transformer().fit(data.loc[train])
+        transform = statistics_transformer(statistics_feature_set).fit(data.loc[train])
         features['statistics'] = transform.transform(data)
         transforms['statistics'] = transform
     if 'round_only' in required:
