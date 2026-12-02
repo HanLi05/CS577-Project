@@ -101,12 +101,15 @@ def load_snapshot(directory):
 
 
 def prepare_task_data(config):
+    from .screening import tournament_mask, screening_mode
     if not isinstance(config.get('development_only', False), bool):
         raise ValueError('development_only must be a boolean')
+    screening_mode(config)
     full, text = load_snapshot(config['data'])
     task, outcome = config['task'], config.get('outcome', 'next')
     keep = (full.stage.eq('post').to_numpy() if task == 'classification' or outcome != 'next'
             else np.ones(len(full), dtype=bool))
+    keep = keep & tournament_mask(config, full)
     if config.get('development_only', False):
         keep = keep & full.split.isin(['train', 'validation']).to_numpy()
     data, text = full.loc[keep].reset_index(drop=True), text.loc[keep].reset_index(drop=True)
