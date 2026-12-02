@@ -1,0 +1,22 @@
+{
+  "data": "outputs/datasets/2015_2020_history_v2",
+  "embeddings": "outputs/embeddings/2015_2020_history_v2",
+  "kind": "linear",
+  "task": "classification",
+  "outcome": "next",
+  "development_only": true,
+  "statistics_feature_set": "current",
+  "models": [
+    "statistics"
+  ],
+  "output": "outputs/runs/screening_classification_current_screened_v1",
+  "Cs": [
+    0.01,
+    0.1,
+    1,
+    10,
+    100
+  ],
+  "tournament_filter": "screened",
+  "tournament_exclusions": "data/decisions/pga_tournament_exclusions.csv"
+}

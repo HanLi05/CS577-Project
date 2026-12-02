@@ -101,3 +101,48 @@ def screening_summary(audit):
                 policy_flagged_events=audit.attrs.get('policy_flagged_events'),
                 interpretation='User-supplied AI-assisted scheduling heuristic; no means no confirmed exception identified',
                 history_policy='Preserved original historical features and reference pool')
+
+
+def freeze_screening(config):
+    """Return a config tied to the exact policy used before fitting starts."""
+    frozen = dict(config, tournament_filter=screening_mode(config))
+    path = frozen.get('tournament_exclusions')
+    if path:
+        policy = load_exclusions(path, frozen.get('tournament_exclusions_sha256'))
+        frozen['tournament_exclusions_sha256'] = policy.attrs['sha256']
+    elif frozen.get('tournament_exclusions_sha256'):
+        raise ValueError('A tournament exclusion hash requires tournament_exclusions')
+    return frozen
+
+
+def verify_run_screening(config, output):
+    """Detect policy/audit changes before any predictions or metrics are saved."""
+    if config.get('tournament_exclusions'):
+        if not config.get('tournament_exclusions_sha256'):
+            raise ValueError('Tournament exclusion policy hash was not frozen before fitting')
+        load_exclusions(config['tournament_exclusions'], config['tournament_exclusions_sha256'])
+    for name, digest in config.get('screening_artifact_hashes', {}).items():
+        path = Path(output) / name
+        if Path(name).name != name or not path.is_file() or hashlib.sha256(path.read_bytes()).hexdigest() != digest:
+            raise ValueError(f'Tournament screening artifact hash changed: {name}')
+
+
+def record_screening(config, full, output):
+    """Write a cohort audit and policy copy, preserving the original CSV bytes."""
+    config = freeze_screening(config)
+    output = Path(output)
+    audit = event_screening(config, full)
+    audit_path = output / 'tournament_screening.csv'
+    audit.to_csv(audit_path, index=False)
+    config['tournament_screening'] = screening_summary(audit)
+    config['screening_artifact_hashes'] = {
+        audit_path.name: hashlib.sha256(audit_path.read_bytes()).hexdigest()}
+    if config.get('tournament_exclusions'):
+        raw = Path(config['tournament_exclusions']).read_bytes()
+        if hashlib.sha256(raw).hexdigest() != config['tournament_exclusions_sha256']:
+            raise ValueError('Tournament exclusion policy hash changed before copying')
+        name = 'tournament_exclusions.csv'
+        (output / name).write_bytes(raw)
+        config['screening_artifact_hashes'][name] = config['tournament_exclusions_sha256']
+    verify_run_screening(config, output)
+    return config

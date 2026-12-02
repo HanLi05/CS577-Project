@@ -38,6 +38,8 @@ def collate(rows):
 
 
 def train_attention(config, output):
+    from .screening import freeze_screening
+    config = freeze_screening(config)
     full, data, _, keep, y = prepare_data(config)
     cache, encoding = load_embeddings(config['embeddings'], config.get('representation', 'answers'),
                                      full, config['data'])

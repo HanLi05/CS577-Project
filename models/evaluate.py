@@ -92,9 +92,12 @@ def event_bootstrap(predictions, task, candidate, baseline, metric, draws=2000, 
                 events=len(groups), draws=len(differences), positive_favors_candidate=True)
 
 def write_run(output, predictions, task, metadata, fitted):
+    from .screening import verify_run_screening
+    config = metadata.get('config', {})
     development = metadata.get('config', {}).get('development_only', False)
     if development and predictions.split.eq('test').any():
         raise ValueError('Development run must not contain test predictions or labels')
+    verify_run_screening(config, output)
     report_split = 'test' if 'test' in set(predictions.split) else 'validation'
     thresholds = metadata.get('thresholds', {})
     metrics = evaluate_predictions(predictions, task, thresholds)
@@ -121,6 +124,15 @@ def write_run(output, predictions, task, metadata, fitted):
     lines += ['', 'Settings were selected on validation data; no refit or test-based model selection. Known timing assumptions and repeated test use remain limitations. Classification accuracy alone is not evidence of added text information.']
     if development:
         lines += ['', 'Development-only run: test rows were excluded before feature fitting, predictions and label export. Validation metrics reflect hyperparameter selection; they are not an independent final evaluation.']
+    lines += ['', f"Tournament filter: {config.get('tournament_filter', 'all')}."]
+    if config.get('tournament_screening'):
+        screen = config['tournament_screening']
+        lines += ['', f"Retained {screen['events_retained']}/{screen['events_before']} eligible snapshot events "
+                  f"and {screen['examples_retained']}/{screen['examples_before']} examples before task/development restrictions. "
+                  'See tournament_screening.csv for the event audit. Original splits and historical features are preserved.']
+    if config.get('tournament_exclusions'):
+        lines += ['', 'The supplied AI-assisted screen is a heuristic: no means no confirmed scheduling exception identified, '
+                  'not independently verified interview timing. The exact policy and its hash are recorded in this run.']
     if metadata.get('seed_summary'):
         lines += ['', f'## All-seed {report_split} summary', '', 'Population standard deviation across seeds; not an event confidence interval.', '']
         for family, values in metadata['seed_summary'].items():

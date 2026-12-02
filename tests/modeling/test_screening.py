@@ -1,6 +1,8 @@
 """Event screening must preserve identities and isolate excluded observations."""
 import json
+import pickle
 from pathlib import Path
+import sys
 
 import numpy as np
 import pandas as pd
@@ -160,3 +162,91 @@ def test_screening_requires_remaining_training_and_validation_rows(tmp_path,spli
     rows.to_csv(policy,index=False)
     with pytest.raises(ValueError,match='nonempty'):
         prepare_task_data(config)
+
+
+def execute_cli(tmp_path,config,monkeypatch,mode='screened',name='run',policy=None):
+    from models.train import main
+    output=tmp_path/name
+    configured=dict(config,output=str(output))
+    path=tmp_path/(name+'.json');path.write_text(json.dumps(configured))
+    argv=['train','--config',str(path),'--tournament-filter',mode]
+    if policy is not None:argv+=['--tournament-exclusions',str(policy)]
+    monkeypatch.setattr(sys,'argv',argv)
+    main()
+    return output
+
+
+@pytest.mark.parametrize('task',['regression','classification'])
+@pytest.mark.parametrize('mode',['all','screened'])
+def test_cli_override_records_policy_and_aligns_real_model_inputs(tmp_path,monkeypatch,task,mode):
+    _,policy,data,config=screening_fixture(tmp_path)
+    config.update(task=task,tournament_filter='all' if mode=='screened' else 'screened',
+                  tournament_exclusions='missing-config-policy.csv')
+    out=execute_cli(tmp_path,config,monkeypatch,mode=mode,policy=policy)
+    pred=pd.read_csv(out/'predictions.csv')
+    positions=([0,1,2,3,4,5,12,13,14,15,16,17] if mode=='screened' else list(range(24)))
+    if task=='classification':positions=[i for i in positions if i%6 not in (0,3)]
+    expected=data.iloc[positions]
+    assert pred.interview_id.tolist()==expected.interview_id.tolist()
+    assert not pred.split.eq('test').any()
+    saved=json.loads((out/'config.json').read_text())
+    meta=json.loads((out/'metadata.json').read_text())
+    assert saved['tournament_filter']==mode
+    assert saved['tournament_exclusions_sha256']==sha256(policy)
+    assert (out/'tournament_exclusions.csv').read_bytes()==policy.read_bytes()
+    audit=pd.read_csv(out/'tournament_screening.csv')
+    assert audit.selected.sum()==(3 if mode=='screened' else 6)
+    assert saved['tournament_screening']['examples_retained']==(18 if mode=='screened' else 36)
+    assert f'Tournament filter: {mode}' in (out/'REPORT.md').read_text()
+    assert all(set(value)=={'train','validation'} for value in meta['metrics'].values())
+    if task=='classification':assert set(meta['class_balance'])=={'train','validation'}
+    # Independent literal positions catch a wrong embedding slice after filtering.
+    with (out/'models.pkl').open('rb') as f:fitted=pickle.load(f)
+    transforms=fitted['transforms'];model='combined_bert_answers_scaled'
+    vectors=np.arange(36*3,dtype=float).reshape(-1,3)/100
+    matrix=np.column_stack([transforms['statistics'].transform(expected),
+        transforms['bert_answers_scaled'].transform(vectors[positions])])
+    if task=='regression':
+        np.testing.assert_allclose(pred[model+'__prediction'],fitted['models'][model].predict(matrix))
+    else:
+        np.testing.assert_allclose(pred[model+'__probability'],fitted['models'][model].predict_proba(matrix)[:,1])
+
+
+@pytest.mark.parametrize('task',['regression','classification'])
+def test_excluded_scores_cannot_change_fit_or_validation_selection(tmp_path,monkeypatch,task):
+    source,_,data,config=screening_fixture(tmp_path)
+    config.update(task=task,models=['statistics'])
+    first=execute_cli(tmp_path,config,monkeypatch,name='before')
+    excluded=data.event_key.str.contains('_drop') | data.split.eq('test')
+    for column in ['target','current_relative','tournament_average','history_mean_8','history_mean_50']:
+        data.loc[excluded,column]=99999.
+    data.to_parquet(source/'prediction_dataset.parquet',index=False)
+    second=execute_cli(tmp_path,config,monkeypatch,name='after')
+    pd.testing.assert_frame_equal(pd.read_csv(first/'predictions.csv'),pd.read_csv(second/'predictions.csv'))
+    a=json.loads((first/'metadata.json').read_text());b=json.loads((second/'metadata.json').read_text())
+    assert a['tuning']==b['tuning'] and a['thresholds']==b['thresholds']
+
+
+@pytest.mark.parametrize('changed',['source','tournament_exclusions.csv','tournament_screening.csv'])
+def test_policy_or_audit_mutation_during_fit_prevents_result_publication(tmp_path,monkeypatch,changed):
+    from models import train
+    _,policy,_,config=screening_fixture(tmp_path);config['models']=['statistics']
+    fit=train.fit_model
+    def mutate_after_fit(*args,**kwargs):
+        result=fit(*args,**kwargs)
+        path=policy if changed=='source' else tmp_path/'run'/changed
+        with path.open('a') as f:f.write('\n')
+        return result
+    monkeypatch.setattr(train,'fit_model',mutate_after_fit)
+    with pytest.raises(ValueError,match='hash|changed'):
+        execute_cli(tmp_path,config,monkeypatch)
+    assert not (tmp_path/'run/predictions.csv').exists()
+    assert not (tmp_path/'run/metadata.json').exists()
+
+
+def test_neural_shared_preparation_preserves_selected_segment_positions(tmp_path):
+    _,_,_,config=screening_fixture(tmp_path)
+    config.update(kind='attention',statistics_feature_set='current',development_only=False)
+    full,data,_,keep,_=prepare_task_data(config)
+    assert len(full)==36 and len(data)==18
+    np.testing.assert_array_equal(np.flatnonzero(keep),[0,1,2,3,4,5,12,13,14,15,16,17,24,25,26,27,28,29])

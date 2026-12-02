@@ -191,3 +191,30 @@ Use fresh output names when rerunning; none of these commands overwrites a snaps
 The eight configs hold the cohort, splits, hyperparameter grids, and frozen answer encoder constant. `statistics_feature_set` selects `current` (the unchanged default), `history`, or `current_history`. Both text variants use the same scaled frozen answer embeddings. Classification keeps the existing post-round subset and improvement definition.
 
 All history configs set `development_only=true`: task selection removes test rows before model fitting, prediction, label export, and metric reporting. Reports show validation metrics and preserve the full snapshot only for identity/hash validation. Old configs retain their previous evaluation behavior. New history/development options currently support linear models; neural requests fail explicitly instead of ignoring them. These validation comparisons are exploratory and do not establish an untouched final evaluation.
+
+## Tournament scheduling screen
+
+`tournament_filter` selects `all` (the backward-compatible default) or `screened`. All means every already-eligible event in the selected snapshot; it does not restore excluded scoring formats, add missing interviews, or expand the year range. Screened removes every event marked `exclude=yes` in the CSV configured by `tournament_exclusions`. The same mask applies before training, validation selection, prediction, and label export, including the post-round classification restriction and frozen embedding positions.
+
+The supplied [policy CSV](../data/decisions/pga_tournament_exclusions.csv) contains 325 events from 2015–2025, with 95 flagged. Its [methodology](../data/decisions/pga_tournament_exclusions_methodology.md) describes an AI-assisted heuristic screen for schedule/date-mapping exceptions; ordinary same-day weather delays were not exclusion conditions. A `no` means no confirmed exception was identified, not independently verified interview timing. Do not reinterpret this CSV as manual validation or as evidence that every excluded interview was mislabeled.
+
+The existing snapshot, split mapping, historical features, reference-pool exclusions, and embedding cache remain immutable. Removing an interview event does not invalidate its completed historical scoring records; the history block stays fixed for this experiment. No previously held-out scores are introduced into training history. Screening fails on malformed flags, duplicate IDs, wrong event identities, or incomplete snapshot coverage rather than silently guessing a match. Policy-only events outside the selected snapshot never create examples.
+
+Both mode and CSV path can be overridden from the command line. For example, run the same historical-statistics model under each condition:
+
+```bash
+uv run --extra models python -m models.train \
+  --config models/configs/screening_regression_extended.json \
+  --tournament-filter all \
+  --output outputs/runs/screening_regression_extended_all_v1
+
+uv run --extra models python -m models.train \
+  --config models/configs/screening_regression_extended.json \
+  --tournament-filter screened \
+  --tournament-exclusions data/decisions/pga_tournament_exclusions.csv \
+  --output outputs/runs/screening_regression_extended_screened_v1
+```
+
+The eight `screening_{regression|classification}_{current|extended|current_text|extended_text}.json` configs reuse the previous frozen inputs and grids and default to `screened`, `development_only=true`. Use each under both modes for the full 16-run comparison. Choose fresh output names for reruns; existing runs are never overwritten. The common data-preparation path also applies screening to existing attention runs, but the pre-existing restriction on neural historical feature sets/development-only options remains.
+
+Each CLI run writes `tournament_screening.csv` with per-event identities, original split, pre/post counts, supplied flag, and actual selection; when a policy is supplied it also copies the original CSV bytes to `tournament_exclusions.csv`. Config/metadata record the mode, policy hash, artifact hashes, and retention counts before task/development restrictions. Hash changes during fitting prevent publication of predictions and metrics. [The screening report](../reports/tournament_screening.md) separates inventory coverage, modeling retention, and model results; absolute metrics across different cohorts do not establish a benefit from screening.

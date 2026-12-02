@@ -8,9 +8,11 @@ from .dataset import prepare_task_data as prepare_data, sha256
 from .features import load_embeddings, build_features
 from .linear import improvement_labels, fit_model
 from .evaluate import write_run
+from .screening import freeze_screening, record_screening
 
 
 def train_linear(config, output):
+    config = freeze_screening(config)
     full, data, text, keep, y = prepare_data(config)
     train = data.split.eq('train').to_numpy()
     validation = data.split.eq('validation').to_numpy()
@@ -57,9 +59,12 @@ def main():
     parser.add_argument('--output', help='Override the configured output directory')
     parser.add_argument('--data', help='Override the frozen snapshot directory')
     parser.add_argument('--embeddings', help='Override the embedding directory')
+    parser.add_argument('--tournament-filter', choices=['all', 'screened'],
+                        help='Use all eligible snapshot events or remove events flagged by the scheduling screen')
+    parser.add_argument('--tournament-exclusions', help='CSV with event_key,event_id,year,tournament,exclude')
     args = parser.parse_args()
     config = json.loads(Path(args.config).read_text())
-    for key in ['output', 'data', 'embeddings']:
+    for key in ['output', 'data', 'embeddings', 'tournament_filter', 'tournament_exclusions']:
         if getattr(args, key):
             config[key] = getattr(args, key)
     if config['task'] not in ['regression', 'classification']:
@@ -69,6 +74,7 @@ def main():
         raise ValueError(f'Unknown statistics feature set: {feature_set}')
     if config.get('kind', 'linear') != 'linear' and (config.get('development_only', False) or feature_set != 'current'):
         raise ValueError('Historical feature sets and development_only currently support linear models only')
+    config = freeze_screening(config)
     output = Path(config['output'])
     if output.exists():
         raise ValueError('Use a new run directory; existing results are never overwritten')
@@ -79,6 +85,7 @@ def main():
     for representation in representations:
         load_embeddings(config['embeddings'], representation, full, config['data'])
     output.mkdir(parents=True)
+    config = record_screening(config, full, output)
     config['input_hashes'] = {p.name: sha256(p) for p in Path(config['data']).glob('*') if p.is_file()}
     config['versions'] = {p: importlib.metadata.version(p) for p in ['numpy', 'pandas', 'scikit-learn']}
     (output / 'config.json').write_text(json.dumps(config, indent=2))
