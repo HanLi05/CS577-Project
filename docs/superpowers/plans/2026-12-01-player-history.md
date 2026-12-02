@@ -1,5 +1,7 @@
 # Historical Player Statistics Implementation Plan
 
+**Completed 2026-12-02.** All six tasks are implemented on `feature/player-history`; see the [development results and artifact record](../../../reports/player_history.md). The final snapshot is v2, all eight validation-only comparisons are complete, and all review findings are addressed. The source-policy and new-cohort rulings are documented in the report.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. The user subsequently authorized implementation on the separate `feature/player-history` branch.
 
 **Goal:** Add prior-tournament player-scoring history and determine whether it strengthens the statistical baseline and changes the measured contribution of interview text.
