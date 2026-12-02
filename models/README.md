@@ -139,6 +139,8 @@ History uses other tournaments completed strictly before `min(interview_date, cu
 
 The `espn_final_metadata_v1` method records the public event URL and the cached response hash. For these rows, `date_status=verified` means checked against the provider's final-event records and the cached schedule. It does **not** mean independently established player completion timestamps or an exhaustive weather/interview audit. Source errors remain possible. The separate disrupted-interview review is still needed before final research conclusions.
 
+The saved policy includes one official local-date override: the 2018 HSBC Champions began October 25, despite the provider's October 24 date. Its evidence and original date are recorded in the policy row. Retain this override when reviewing a regenerated policy; it does not correct inherited interview-round assignments.
+
 To discover/inspect the source inventory in a fresh output location:
 
 ```bash
@@ -154,7 +156,7 @@ uv run --extra models python -m models.history_policy \
 
 uv run --extra models python -m models.history_sources \
   --start-year 2013 --end-year 2020 --events data/decisions/history_events.csv \
-  --offline --output outputs/history/2013_2020_v1
+  --offline --output outputs/history/2013_2020_v2
 ```
 
 The first command fetches missing annual files using the existing immutable HTTP cache. It makes no event approvals. The policy command also supports `--offline` once its event metadata is cached. An empty or incomplete approved policy is allowed and yields explicit exclusions and missing histories, not guessed scores.
@@ -163,16 +165,18 @@ The first command fetches missing annual files using the existing immutable HTTP
 
 Use an existing verified source snapshot, or build a new named development cohort once with `models.dataset`. The initial run used a new `outputs/datasets/2015_2020_history_base` snapshot because the exact historical artifact was absent. Enrichment copies its original example columns, interviews, scores, audit files, and saved split mapping unchanged; it never reassigns splits. The new manifest records parent hashes, history inputs, feature policy, and provenance. Loaders reject changes to files listed in an enriched snapshot manifest.
 
+Enrichment requires the parent prediction dataset, interviews, scores, saved splits, and manifest. It freezes hashes before reading, checks input and copied-file integrity before publication, and writes `history_example_audit.parquet` for every example, including zero-history players. That audit records the cutoff, round count, and nullable latest source completion date; `history_provenance.parquet` identifies each contributing player-round.
+
 ```bash
 uv run --extra models python -m models.history \
   --snapshot outputs/datasets/2015_2020_history_base \
-  --history outputs/history/2013_2020_v1 \
-  --output outputs/datasets/2015_2020_history_v1
+  --history outputs/history/2013_2020_v2 \
+  --output outputs/datasets/2015_2020_history_v2
 
 # The enriched prediction file has new bytes, so its cache is new too.
 uv run --extra models python -m models.text_encoder \
-  --data outputs/datasets/2015_2020_history_v1 --representation answers \
-  --output outputs/embeddings/2015_2020_history_v1
+  --data outputs/datasets/2015_2020_history_v2 --representation answers \
+  --output outputs/embeddings/2015_2020_history_v2
 
 for task in regression classification; do
   for variant in current extended current_text extended_text; do

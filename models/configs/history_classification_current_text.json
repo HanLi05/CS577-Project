@@ -1,6 +1,6 @@
 {
-  "data": "outputs/datasets/2015_2020_history_v1",
-  "embeddings": "outputs/embeddings/2015_2020_history_v1",
+  "data": "outputs/datasets/2015_2020_history_v2",
+  "embeddings": "outputs/embeddings/2015_2020_history_v2",
   "kind": "linear",
   "task": "classification",
   "outcome": "next",
@@ -9,7 +9,7 @@
   "models": [
     "combined_bert_answers_scaled"
   ],
-  "output": "outputs/runs/history_classification_current_text",
+  "output": "outputs/runs/history_classification_current_text_v2",
   "Cs": [
     0.01,
     0.1,

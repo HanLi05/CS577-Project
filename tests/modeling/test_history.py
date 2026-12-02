@@ -1,6 +1,7 @@
 """Hand-calculated history, temporal boundaries, and snapshot preservation."""
 import math
 import json
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -235,3 +236,109 @@ def test_enriched_snapshot_does_not_accept_old_embedding_hashes(tmp_path):
         name: sha256(source/name) for name in ['prediction_dataset.parquet', 'interviews.parquet', 'event_splits.csv']}}))
     with pytest.raises(ValueError, match='Embedding input changed'):
         load_embeddings(embeddings, 'answers', pd.read_parquet(output/'prediction_dataset.parquet'), output)
+
+
+def test_snapshot_audit_includes_players_without_prior_rounds(tmp_path):
+    from models.history import extend_snapshot
+    source, corpus, data = snapshot_fixture(tmp_path)
+    data.loc[data.interview_id.eq('d'), 'player_id'] = 'new-player'
+    data.to_parquet(source/'prediction_dataset.parquet', index=False)
+    interviews = pd.read_parquet(source/'interviews.parquet')
+    interviews.loc[interviews.interview_id.eq('d'), 'player_id'] = 'new-player'
+    interviews.to_parquet(source/'interviews.parquet', index=False)
+    output = tmp_path/'enriched'
+    manifest = extend_snapshot(source, corpus, output)
+    assert (output/'history_example_audit.parquet').is_file()
+    audit = pd.read_parquet(output/'history_example_audit.parquet')
+    assert audit.interview_id.tolist() == data.interview_id.tolist()
+    assert audit.history_cutoff.tolist() == ['2014-02-01'] * 3
+    assert audit.history_n_rounds.tolist() == [2, 0, 2]
+    assert audit.history_latest_completion_date.iloc[0] == '2014-01-12'
+    assert pd.isna(audit.history_latest_completion_date.iloc[1])
+    assert 'history_example_audit.parquet' in manifest['files']
+
+
+@pytest.mark.parametrize('missing', ['prediction_dataset.parquet', 'interviews.parquet',
+    'scores.parquet', 'event_splits.csv', 'manifest.json'])
+def test_incomplete_parent_snapshot_cannot_be_enriched(tmp_path, missing):
+    from models.history import extend_snapshot
+    source, corpus, _ = snapshot_fixture(tmp_path)
+    (source/missing).unlink()
+    output = tmp_path/'enriched'
+    with pytest.raises(ValueError, match='Missing required.*snapshot'):
+        extend_snapshot(source, corpus, output)
+    assert not output.exists()
+
+
+def test_parent_hashes_are_frozen_before_features_are_calculated(tmp_path, monkeypatch):
+    from models import history
+    source, corpus, _ = snapshot_fixture(tmp_path)
+    calculate = history.history_features
+
+    def change_parent_after_read(*args):
+        result = calculate(*args)
+        data = pd.read_parquet(source/'prediction_dataset.parquet')
+        data['target'] = 999.
+        data.to_parquet(source/'prediction_dataset.parquet', index=False)
+        return result
+
+    monkeypatch.setattr(history, 'history_features', change_parent_after_read)
+    with pytest.raises(ValueError, match='Source snapshot.*changed'):
+        history.extend_snapshot(source, corpus, tmp_path/'enriched')
+    assert not (tmp_path/'enriched').exists()
+
+
+@pytest.mark.parametrize('changed', ['events.csv', 'history_rounds.parquet', 'manifest.json'])
+def test_history_input_changes_during_enrichment_reject_publication(tmp_path, monkeypatch, changed):
+    from models import history
+    source, corpus, _ = snapshot_fixture(tmp_path)
+    calculate = history.history_features
+
+    def change_history_after_read(*args):
+        result = calculate(*args)
+        with (corpus/changed).open('ab') as stream:
+            stream.write(b'\n')
+        return result
+
+    monkeypatch.setattr(history, 'history_features', change_history_after_read)
+    with pytest.raises(ValueError, match='History.*changed'):
+        history.extend_snapshot(source, corpus, tmp_path/'enriched')
+    assert not (tmp_path/'enriched').exists()
+
+
+@pytest.mark.parametrize('changed', ['scores.parquet', 'history_events.csv', 'history_rounds.parquet'])
+def test_copied_inputs_must_match_frozen_hashes(tmp_path, monkeypatch, changed):
+    from models import history
+    source, corpus, _ = snapshot_fixture(tmp_path)
+    copy = history.shutil.copy2
+
+    def change_copy(src, dest):
+        result = copy(src, dest)
+        if Path(dest).name == changed:
+            with Path(dest).open('ab') as stream:
+                stream.write(b'\n')
+        return result
+
+    monkeypatch.setattr(history.shutil, 'copy2', change_copy)
+    with pytest.raises(ValueError, match='Copied.*changed'):
+        history.extend_snapshot(source, corpus, tmp_path/'enriched')
+    assert not (tmp_path/'enriched').exists()
+
+
+def test_hsbc_2018_cutoff_uses_verified_local_start_date():
+    from models.history import history_features
+    # Official PGA TOUR dates are Oct 25–28, despite the provider's Oct 24 start:
+    # https://www.pgatour.com/tournaments/2019/world-golf-championships-hsbc-champions/R2019489
+    saved = pd.read_csv(Path(__file__).parents[2]/'data/decisions/history_events.csv',
+                        dtype=str, keep_default_na=False)
+    current = saved.loc[saved.event_id.eq('401056502')]
+    events = pd.concat([current, pd.DataFrame([policy('prior', '2018-10-20', '2018-10-24')])])
+    examples = pd.DataFrame([dict(interview_id='hsbc', event_key='hsbc-key',
+                                  event_id='401056502', player_id='p')])
+    interviews = examples.assign(interview_date='2018-10-26')
+    rounds = pd.DataFrame([dict(event_id='prior', player_id='p', round=1,
+                               relative_score=-2., completion_date='2018-10-24')])
+    splits = pd.DataFrame([dict(event_key='hsbc-key', split='train')])
+    result, evidence = history_features(examples, interviews, events, rounds, splits)
+    assert result.history_n_rounds.tolist() == [1]
+    assert evidence.history_cutoff.tolist() == ['2018-10-25']

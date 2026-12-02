@@ -1,6 +1,6 @@
 {
-  "data": "outputs/datasets/2015_2020_history_v1",
-  "embeddings": "outputs/embeddings/2015_2020_history_v1",
+  "data": "outputs/datasets/2015_2020_history_v2",
+  "embeddings": "outputs/embeddings/2015_2020_history_v2",
   "kind": "linear",
   "task": "regression",
   "outcome": "next",
@@ -9,7 +9,7 @@
   "models": [
     "statistics"
   ],
-  "output": "outputs/runs/history_regression_current",
+  "output": "outputs/runs/history_regression_current_v2",
   "alphas": [
     0.01,
     0.1,

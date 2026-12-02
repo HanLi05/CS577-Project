@@ -16,6 +16,8 @@ FEATURE_COLUMNS = ['history_mean_8', 'history_mean_50', 'history_std_50',
                    'history_n_rounds', 'history_missing', 'history_std_missing']
 PROVENANCE_COLUMNS = ['interview_id', 'event_id', 'player_id', 'round', 'source_split',
                       'history_cutoff', 'completion_date', 'in_last_8', 'in_last_50']
+AUDIT_COLUMNS = ['interview_id', 'history_cutoff', 'history_n_rounds',
+                 'history_latest_completion_date']
 REFERENCE_POLICY = 'training_and_unassigned_events; exclude_validation_and_test; prior_event_only'
 
 
@@ -104,6 +106,8 @@ def history_features(examples: pd.DataFrame, interviews: pd.DataFrame,
         values = prior.relative_score.to_numpy(dtype=float)
         count = len(values)
         features.append(dict(interview_id=row.interview_id,
+            history_cutoff=cutoff.isoformat(),
+            history_latest_completion_date=prior.completion_date.iloc[-1] if count else None,
             history_mean_8=float(values[-8:].mean()) if count else np.nan,
             history_mean_50=float(values[-50:].mean()) if count else np.nan,
             history_std_50=float(values[-50:].std(ddof=1)) if count >= 2 else np.nan,
@@ -113,21 +117,37 @@ def history_features(examples: pd.DataFrame, interviews: pd.DataFrame,
                 player_id=row.player_id, round=int(source.round), source_split=source.source_split,
                 history_cutoff=cutoff.isoformat(), completion_date=source.completion_date,
                 in_last_8=index >= count - 8, in_last_50=index >= count - 50))
-    return (pd.DataFrame(features, columns=['interview_id'] + FEATURE_COLUMNS),
+    return (pd.DataFrame(features, columns=['interview_id'] + FEATURE_COLUMNS +
+                        ['history_cutoff', 'history_latest_completion_date']),
             pd.DataFrame(provenance, columns=PROVENANCE_COLUMNS))
+
+
+def _check_hashes(directory, hashes, label):
+    for name, digest in hashes.items():
+        if Path(name).name != name or not (directory / name).is_file() or sha256(directory / name) != digest:
+            raise ValueError(f'{label} hash changed or invalid: {name}')
 
 
 def extend_snapshot(source: Path, history: Path, output: Path) -> dict:
     source, history, output = Path(source), Path(history), Path(output)
     if output.exists():
         raise ValueError('Use a new snapshot directory; the output already exists')
+    required = {'prediction_dataset.parquet', 'interviews.parquet', 'scores.parquet',
+                'event_splits.csv', 'manifest.json'}
+    missing = sorted(name for name in required if not (source / name).is_file())
+    if missing:
+        raise ValueError(f'Missing required parent snapshot files: {missing}')
+    # Freeze identities before reading inputs so later changes cannot be certified
+    # as the source of features calculated from an earlier version.
+    parent_hashes = {p.name: sha256(p) for p in sorted(source.iterdir()) if p.is_file()}
+    parent_manifest = json.loads((source / 'manifest.json').read_text())
+    history_manifest_hash = sha256(history / 'manifest.json')
     history_manifest = json.loads((history / 'manifest.json').read_text())
     recorded = history_manifest.get('files', {})
     if not {'events.csv', 'history_rounds.parquet'}.issubset(recorded):
         raise ValueError('History manifest must hash events.csv and history_rounds.parquet')
-    for name, digest in recorded.items():
-        if Path(name).name != name or not (history / name).is_file() or sha256(history / name) != digest:
-            raise ValueError(f'History input hash changed or invalid: {name}')
+    history_hashes = {**recorded, 'manifest.json': history_manifest_hash}
+    _check_hashes(history, history_hashes, 'History input')
     # Validate the saved split contract before deriving any features.
     data, _ = load_snapshot(source)
     if set(FEATURE_COLUMNS) & set(data):
@@ -137,17 +157,17 @@ def extend_snapshot(source: Path, history: Path, output: Path) -> dict:
     rounds = pd.read_parquet(history / 'history_rounds.parquet')
     splits = pd.read_csv(source / 'event_splits.csv', dtype=str, keep_default_na=False)
     features, provenance = history_features(data, interviews, events, rounds, splits)
+    _check_hashes(source, parent_hashes, 'Source snapshot')
+    _check_hashes(history, history_hashes, 'History input')
     enriched = data.copy()
     if features.interview_id.tolist() != data.interview_id.tolist():
         raise ValueError('History feature IDs do not preserve snapshot order')
     for column in FEATURE_COLUMNS:
         enriched[column] = features[column].to_numpy()
-    parent_hashes = {p.name: sha256(p) for p in sorted(source.iterdir()) if p.is_file()}
-    parent_manifest = json.loads((source / 'manifest.json').read_text())
-    manifest = dict(schema_version=1, code_revision=code_revision(),
+    manifest = dict(schema_version=2, code_revision=code_revision(),
         parent_snapshot=str(source.resolve()), parent_snapshot_hashes=parent_hashes,
         parent_manifest=parent_manifest, history_manifest=history_manifest,
-        history_manifest_sha256=sha256(history / 'manifest.json'),
+        history_manifest_sha256=history_manifest_hash,
         windows=[8, 50], variability_ddof=1, reference_policy=REFERENCE_POLICY,
         cutoff_policy='completion_date < min(interview_date, current_event_start_date)',
         examples=len(data), events=int(data.event_key.nunique()),
@@ -160,12 +180,18 @@ def extend_snapshot(source: Path, history: Path, output: Path) -> dict:
                 shutil.copy2(source / name, temporary / name)
         enriched.to_parquet(temporary / 'prediction_dataset.parquet', index=False)
         provenance.to_parquet(temporary / 'history_provenance.parquet', index=False)
+        features[AUDIT_COLUMNS].to_parquet(temporary / 'history_example_audit.parquet', index=False)
         shutil.copy2(history / 'events.csv', temporary / 'history_events.csv')
         shutil.copy2(history / 'history_rounds.parquet', temporary / 'history_rounds.parquet')
+        copied_hashes = {name: digest for name, digest in parent_hashes.items()
+                         if name not in ['prediction_dataset.parquet', 'manifest.json']}
+        copied_hashes.update({'history_events.csv': recorded['events.csv'],
+                              'history_rounds.parquet': recorded['history_rounds.parquet']})
+        _check_hashes(temporary, copied_hashes, 'Copied input')
         manifest['files'] = {p.name: sha256(p) for p in sorted(temporary.iterdir())}
         (temporary / 'manifest.json').write_text(json.dumps(manifest, indent=2) + '\n')
-        if any(sha256(source / name) != digest for name, digest in parent_hashes.items()):
-            raise ValueError('Source snapshot changed while calculating history')
+        _check_hashes(source, parent_hashes, 'Source snapshot')
+        _check_hashes(history, history_hashes, 'History input')
         if output.exists():
             raise ValueError('Output exists; use a new snapshot directory')
         temporary.rename(output)
