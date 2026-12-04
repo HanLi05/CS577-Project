@@ -1,7 +1,7 @@
 # Modeling guide
 
 Run commands from the repository root after [installing the environment](../README.md#setup-and-first-run).
-The seven [active configs](configs/README.md) default to **2015–2025**, the expanded
+The nine [active configs](configs/README.md) default to **2015–2025**, the expanded
 snapshot, and validation-only evaluation. [Results](../reports/README.md) and
 [historical reproduction](HISTORICAL.md) are documented separately.
 
@@ -124,6 +124,42 @@ Attention recipes compare mean pooling and learned attention over frozen MiniLM
 segments at seeds 42, 43, and 44. All imputation, scaling, and TF-IDF fitting use
 training rows only.
 
+### Forward-looking segments (proposal experiment 6)
+
+`models/forward.py` tags each usable question/answer segment with the proposal's
+categories using the versioned regex lexicon
+[`forward_lexicon_v1.json`](../data/decisions/forward_lexicon_v1.json):
+`confidence`, `physical_condition`, `preparation`, `strategy`, `upcoming_rounds`.
+Tags never use labels, scores or splits. Append `@subset` to a linear model name to
+use only some segments, for example `tfidf_qa@forward` or
+`combined_bert_answers@minus_strategy`:
+
+| Subset | Segments kept |
+|---|---|
+| `forward` / `nonforward` | Any category matched / none matched |
+| `random_matched` | Seeded random segments, same count as `forward` (length control) |
+| `minus_<category>` | Everything except that category (ablation) |
+
+MiniLM subsets average the cached per-segment vectors, so no re-encoding is needed.
+Interviews with no retained segment keep a zero language vector plus a
+`subset_empty` indicator. Runs record the lexicon hash and training coverage.
+
+```bash
+# Coverage, then a blind manual check (annotate before opening the key).
+uv run --extra models python -m models.forward summary --data outputs/datasets/2015_2025_history_v1
+uv run --extra models python -m models.forward sample \
+  --data outputs/datasets/2015_2025_history_v1 --output outputs/audits/forward_v1
+uv run --extra models python -m models.forward score outputs/audits/forward_v1
+
+uv run --extra models python -m models.train --config models/configs/forward_regression.json
+uv run --extra models python -m models.train --config models/configs/forward_classification.json
+```
+
+The sample contains training-split segments only. Fill each category column in
+`annotate_me.csv` with 1 or 0; `predicted_key.csv` holds the lexicon's tags. Revise
+the lexicon only against this sample, never against model metrics, and save
+revisions as a new version file.
+
 ### Historical player statistics
 
 History includes last-8 and last-50 mean field-relative scores, sample standard
@@ -184,6 +220,8 @@ across year selections also reflect different evaluation populations.
 | `history_sources.py`, `history_policy.py`, `history.py` | Source corpus, policy, past-only features |
 | `screening.py` | Tournament selection and provenance audit |
 | `features.py`, `text_encoder.py` | Training-fitted features and frozen embeddings |
+| `forward.py` | Forward-looking segment tags, subsets, blind manual check |
+| `device.py` | CPU/CUDA selection for neural training and encoding |
 | `train.py`, `linear.py` | CLI/config resolution and linear fitting |
 | `attention.py`, `training.py` | Neural models and shared training loop |
 | `evaluate.py`, `blend.py`, `audit.py` | Metrics, fusion, data-quality review |
