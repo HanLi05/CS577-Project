@@ -127,6 +127,15 @@ def write_run(output, predictions, task, metadata, fitted):
     if development:
         lines += ['', 'Development-only run: test rows were excluded before feature fitting, predictions and label export. Validation metrics reflect hyperparameter selection; they are not an independent final evaluation.']
     lines += ['', f"Tournament filter: {config.get('tournament_filter', 'all')}."]
+    shuffle = metadata.get('language_shuffle')
+    if shuffle:
+        lines += ['', f"**Language shuffle control ({shuffle['scope']}, seed {shuffle['seed']}):** "
+                  f"{shuffle['rows_reassigned']}/{shuffle['rows']} rows received another interview's text. "
+                  'Statistics-only models are unaffected; compare language models with the matching unshuffled run.']
+        if shuffle['scope'] == 'event_round':
+            lines[-1] += (f" Text was exchanged only among players in the same event and completed round "
+                          f"({shuffle['groups']} groups, {shuffle['singleton_groups']} singletons kept their own text), "
+                          'for training and validation rows alike.')
     if config.get('year_selection'):
         selection = config['year_selection']
         lines += ['', 'Prediction years: ' + ', '.join(map(str, selection['years'])) + '.',

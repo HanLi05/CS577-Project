@@ -12,12 +12,70 @@ from .screening import freeze_screening, record_screening
 from .years import selected_years, year_slug, record_year_selection
 
 
+SHUFFLE_SCOPES = ('none', 'training', 'event_round')
+
+
 def shuffle_training_language(text, embeddings, train, seed=42):
     """Negative control: break training language/label pairing, preserve evaluation rows."""
     order = np.arange(len(text))
     order[train] = np.random.default_rng(seed).permutation(order[train])
     return (text.iloc[order].reset_index(drop=True),
             {name: values[order] for name, values in embeddings.items()})
+
+
+def event_round_order(data, seed=42):
+    """Proposal experiment 7: give each row another player's interview from the same event round.
+
+    Rows are grouped by (event_key, current_round); round 0 is the pre-tournament stage.
+    Groups never cross splits because splits are assigned per event. Within every group
+    of two or more players, a random cyclic derangement guarantees that no row keeps its
+    own interview. Singleton groups cannot be shuffled and keep their text. Labels,
+    statistics and splits are untouched; only the language source changes, for training
+    AND evaluation rows, so a remaining language gain cannot be player-specific.
+    """
+    rng = np.random.default_rng(seed)
+    order = np.arange(len(data))
+    groups = data.groupby(['event_key', 'current_round'], sort=True).indices
+    singletons = 0
+    for key in sorted(groups):
+        rows = np.asarray(groups[key])
+        if len(rows) < 2:
+            singletons += 1
+            continue
+        permuted = rng.permutation(rows)
+        order[permuted] = np.roll(permuted, -1)
+    summary = dict(scope='event_round', seed=seed, groups=len(groups),
+                   singleton_groups=singletons,
+                   rows_reassigned=int((order != np.arange(len(data))).sum()),
+                   rows=len(data))
+    return order, summary
+
+
+def shuffle_settings(config):
+    """Resolve legacy shuffle_training_text and the newer shuffle_scope key."""
+    scope = config.get('shuffle_scope')
+    legacy = config.get('shuffle_training_text', False)
+    if scope is None:
+        scope = 'training' if legacy else 'none'
+    elif legacy and scope != 'training':
+        raise ValueError('shuffle_training_text conflicts with shuffle_scope')
+    if scope not in SHUFFLE_SCOPES:
+        raise ValueError(f'shuffle_scope must be one of {SHUFFLE_SCOPES}')
+    return scope, int(config.get('shuffle_seed', 42))
+
+
+def apply_language_shuffle(config, data, text, embeddings, train):
+    """Returns shuffled text/embeddings plus an auditable summary (None when unshuffled)."""
+    scope, seed = shuffle_settings(config)
+    if scope == 'none':
+        return text, embeddings, None
+    if scope == 'training':
+        text, embeddings = shuffle_training_language(text, embeddings, train, seed)
+        return text, embeddings, dict(scope=scope, seed=seed, rows=len(data),
+                                      rows_reassigned=int(train.sum()))
+    order, summary = event_round_order(data, seed)
+    return (text.iloc[order].reset_index(drop=True),
+            {name: values[order] for name, values in embeddings.items()}, summary)
 
 
 def train_linear(config, output):
@@ -31,9 +89,9 @@ def train_linear(config, output):
         if any('bert_' + representation in name for name in names):
             cache, _ = load_embeddings(config['embeddings'], representation, full, config['data'])
             embeddings[representation] = cache['mean_vectors'][keep]
-    if config.get('shuffle_training_text', False):
-        text, embeddings = shuffle_training_language(text, embeddings, train,
-                                                     config.get('shuffle_seed', 42))
+    text, embeddings, shuffle = apply_language_shuffle(config, data, text, embeddings, train)
+    if shuffle:
+        print(f'Language shuffle: {shuffle}', flush=True)
     features, transforms = build_features(data, text, train, names, embeddings,
         statistics_feature_set=config.get('statistics_feature_set', 'current'))
     pred = data[['interview_id', 'event_key', 'stage', 'split']].copy()
@@ -58,7 +116,7 @@ def train_linear(config, output):
             pred[name + '__prediction'] = (probability >= threshold).astype(int)
             thresholds[name] = threshold
         print(f'Fitted {name}', flush=True)
-    metadata = dict(config=config, thresholds=thresholds, tuning=tuning,
+    metadata = dict(config=config, thresholds=thresholds, tuning=tuning, language_shuffle=shuffle,
                     class_balance={s: dict(n=int((data.split == s).sum()), improved=int(y[data.split == s].sum()))
                                    for s in ['train', 'validation', 'test'] if s in set(data.split)}
                                  if config['task'] == 'classification' else None)
@@ -82,6 +140,11 @@ def build_parser():
     parser.add_argument('--tournament-filter', choices=['all', 'screened'],
                         help='Use all eligible snapshot events or remove events flagged by the scheduling screen')
     parser.add_argument('--tournament-exclusions', help='CSV with event_key,event_id,year,tournament,exclude')
+    parser.add_argument('--shuffle-scope', choices=list(SHUFFLE_SCOPES),
+                        help='Language control: none, training-only shuffle, or swap interviews among '
+                             'players in the same event round (train and validation)')
+    parser.add_argument('--shuffle-seed', type=int, help='Seed for the language shuffle (default 42)')
+    parser.add_argument('--device', help='Neural models: auto (default), cpu, cuda, or cuda:N')
     return parser
 
 
@@ -101,11 +164,16 @@ def resolve_config(config, args):
         config.pop('end_year', None)
         config['years'] = years
     for key in ['output', 'data', 'embeddings', 'tournament_filter', 'tournament_exclusions',
-                'statistics_feature_set', 'representation']:
-        if getattr(args, key) is not None:
+                'statistics_feature_set', 'representation', 'shuffle_scope', 'shuffle_seed', 'device']:
+        if getattr(args, key, None) is not None:
             config[key] = getattr(args, key)
     if args.representation is not None and config.get('kind') != 'attention':
         raise ValueError('--representation applies only to attention recipes; linear recipes specify their models')
+    if args.shuffle_scope is not None and config.get('shuffle_training_text'):
+        # The CLI scope replaces a legacy recipe's training-only shuffle flag.
+        config.pop('shuffle_training_text')
+    if args.shuffle_seed is not None and shuffle_settings(config)[0] == 'none':
+        raise ValueError('--shuffle-seed requires a shuffle scope')
     if not args.output and config.get('output_template'):
         if years is None:
             raise ValueError('An output template requires explicit prediction years')
@@ -113,6 +181,10 @@ def resolve_config(config, args):
             years=year_slug(years), statistics_feature_set=config.get('statistics_feature_set', 'current'),
             tournament_filter=config.get('tournament_filter', 'all'),
             representation=config.get('representation', 'answers'))
+        scope, seed = shuffle_settings(config)
+        if args.shuffle_scope not in (None, 'none'):
+            # Shuffled controls never share a directory with their unshuffled run.
+            config['output'] += f'_shuffle_{scope}_s{seed}'
     return config
 
 

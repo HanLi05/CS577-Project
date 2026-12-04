@@ -1,5 +1,4 @@
 """One PyTorch training loop shared by regression and binary interview models."""
-import copy
 import random
 import json
 import numpy as np
@@ -15,16 +14,19 @@ from .device import resolve_device, describe_device
 
 
 class Interviews(Dataset):
-    def __init__(self, indices, vectors, offsets, stats, targets):
+    """text_source[i] names the snapshot row whose segments row i reads (identity unless shuffled)."""
+    def __init__(self, indices, vectors, offsets, stats, targets, text_source=None):
         self.indices, self.vectors, self.offsets = indices, vectors, offsets
         self.stats, self.targets = stats, targets
+        self.text_source = text_source
 
     def __len__(self):
         return len(self.indices)
 
     def __getitem__(self, index):
         i = self.indices[index]
-        return self.vectors[self.offsets[i]:self.offsets[i+1]], self.stats[i], self.targets[i], i
+        t = i if self.text_source is None else self.text_source[i]
+        return self.vectors[self.offsets[t]:self.offsets[t+1]], self.stats[i], self.targets[i], i
 
 
 def collate(rows):
@@ -40,6 +42,7 @@ def collate(rows):
 
 def train_attention(config, output):
     from .screening import freeze_screening
+    from .train import shuffle_settings, event_round_order
     config = freeze_screening(config)
     full, data, _, keep, y = prepare_data(config)
     cache, encoding = load_embeddings(config['embeddings'], config.get('representation', 'answers'),
@@ -61,6 +64,18 @@ def train_attention(config, output):
     targets = np.zeros(len(full), dtype=np.float32)
     targets[selected] = ((y - target_mean) / target_scale).astype(np.float32)
     train_ids, val_ids = selected[train_rows], selected[validation_rows]
+    # Optional language controls remap which snapshot row supplies each example's segments.
+    text_source = np.arange(len(full))
+    scope, shuffle_seed = shuffle_settings(config)
+    shuffle = None
+    if scope == 'training':
+        text_source[train_ids] = np.random.default_rng(shuffle_seed).permutation(train_ids)
+        shuffle = dict(scope=scope, seed=shuffle_seed, rows=len(data), rows_reassigned=len(train_ids))
+    elif scope == 'event_round':
+        order, shuffle = event_round_order(data, shuffle_seed)
+        text_source[selected] = selected[order]
+    if shuffle:
+        print(f'Language shuffle: {shuffle}', flush=True)
     torch.set_num_threads(config.get('threads', 4))
     device = resolve_device(config.get('device', 'auto'))
     print(f'Training on {device}', flush=True)
@@ -69,7 +84,7 @@ def train_attention(config, output):
     batch_size = training.get('batch_size', 64)
 
     def loader(ids, shuffle=False, seed=42):
-        return DataLoader(Interviews(ids, cache['vectors'], cache['offsets'], stats, targets),
+        return DataLoader(Interviews(ids, cache['vectors'], cache['offsets'], stats, targets, text_source),
                           batch_size=batch_size, shuffle=shuffle, collate_fn=collate, num_workers=0,
                           generator=torch.Generator().manual_seed(seed))
 

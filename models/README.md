@@ -38,6 +38,8 @@ done
 
 These commands use default year ranges of 2015–2025 for predictions and 2013–2025
 for history. The first encoding run downloads the frozen MiniLM model.
+Encoding uses a CUDA GPU when torch can see one (`--device cpu` forces CPU); the
+cache metadata records the device.
 
 Snapshots and caches cannot be overwritten. Rebuild into fresh directories and
 pass `--data PATH` / `--embeddings PATH` when training. Omitting `--preserve-splits`
@@ -78,6 +80,9 @@ excluded from active fits, predictions, and exported outcome labels.
 | `--output` | Fresh run directory; otherwise derived from the selected options |
 | `--data`, `--embeddings` | Override snapshot and matching cache directories |
 | `--tournament-exclusions` | Override the supplied tournament-policy CSV |
+| `--shuffle-scope` | `none` (default), `training`, `event_round`; language controls below |
+| `--shuffle-seed` | Shuffle seed (default 42); requires a scope |
+| `--device` | Neural recipes: `auto` (default, CUDA when available), `cpu`, `cuda`, `cuda:N` |
 
 For example, compare Q&A pooling methods on screened events in three years:
 
@@ -85,6 +90,28 @@ For example, compare Q&A pooling methods on screened events in three years:
 uv run --extra models python -m models.train --config models/configs/attention_regression.json \
   --years 2016 2019 2023 --representation qa --tournament-filter screened
 ```
+
+### Player-specific language control (proposal experiment 7)
+
+`--shuffle-scope event_round` gives every interview's statistics and label another
+player's interview from the **same event and completed round** (round 0 is the
+pre-tournament stage). It applies to training and validation rows alike, works with
+linear and attention recipes, and never moves text across splits. Every row in a
+group of two or more receives someone else's text; singleton groups keep their own
+and are counted in `metadata.json` (`language_shuffle`) and `REPORT.md`. Statistics-only
+predictions are unchanged, which serves as a check. If a language model's gain over
+statistics survives this shuffle, it reflects shared tournament conditions rather than
+the individual player. Repeat over several seeds:
+
+```bash
+for seed in 1 2 3 4 5; do
+  uv run --extra models python -m models.train --config models/configs/regression.json \
+    --shuffle-scope event_round --shuffle-seed "$seed"
+done
+```
+
+Shuffled runs append `_shuffle_<scope>_s<seed>` to the derived output path. The older
+`training` scope (used by `control_shuffled.json`) permutes training text only.
 
 Regression predicts next-round strokes minus the full-field mean and selects
 regularization using validation MAE. Classification predicts improvement from
