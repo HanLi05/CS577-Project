@@ -11,6 +11,7 @@ from .features import statistics_transformer, load_embeddings
 from .linear import choose_threshold
 from .dataset import prepare_task_data as prepare_data
 from .evaluate import write_run
+from .device import resolve_device, describe_device
 
 
 class Interviews(Dataset):
@@ -61,6 +62,8 @@ def train_attention(config, output):
     targets[selected] = ((y - target_mean) / target_scale).astype(np.float32)
     train_ids, val_ids = selected[train_rows], selected[validation_rows]
     torch.set_num_threads(config.get('threads', 4))
+    device = resolve_device(config.get('device', 'auto'))
+    print(f'Training on {device}', flush=True)
     training = config.get('training', {})
     architecture = config.get('architecture', {})
     batch_size = training.get('batch_size', 64)
@@ -75,10 +78,10 @@ def train_attention(config, output):
         ids, values = [], []
         with torch.inference_mode():
             for answers, padding, numeric, _, index in batches:
-                prediction = model(answers, padding, numeric)
+                prediction = model(answers.to(device), padding.to(device), numeric.to(device))
                 prediction = prediction * target_scale + target_mean if regression else torch.sigmoid(prediction)
                 ids.extend(index.tolist())
-                values.extend(prediction.numpy().tolist())
+                values.extend(prediction.float().cpu().numpy().tolist())
         return np.array(ids), np.array(values)
 
     predictions = data[['interview_id', 'event_key', 'stage', 'split']].copy()
@@ -91,7 +94,9 @@ def train_attention(config, output):
             random.seed(seed)
             np.random.seed(seed)
             torch.manual_seed(seed)
-            model = InterviewModel(stats.shape[1], attention=pooling == 'attention', **architecture)
+            if device.type == 'cuda':
+                torch.cuda.manual_seed_all(seed)
+            model = InterviewModel(stats.shape[1], attention=pooling == 'attention', **architecture).to(device)
             optimizer = torch.optim.AdamW(model.parameters(), lr=training.get('learning_rate', 3e-4),
                                           weight_decay=training.get('weight_decay', 1e-3))
             best, stale, history = None, 0, []
@@ -102,6 +107,8 @@ def train_attention(config, output):
                 if epoch == 1:
                     train_loader = loader(train_ids, True, seed)
                 for answers, padding, numeric, target, _ in train_loader:
+                    answers, padding = answers.to(device), padding.to(device)
+                    numeric, target = numeric.to(device), target.to(device)
                     optimizer.zero_grad(set_to_none=True)
                     prediction = model(answers, padding, numeric)
                     loss = (torch.nn.functional.mse_loss(prediction, target) if regression else
@@ -127,7 +134,9 @@ def train_attention(config, output):
                                     threshold=threshold))
                 print(f'{pooling} seed={seed} epoch={epoch} validation={score:.4f}', flush=True)
                 if improved:
-                    best = (rank, copy.deepcopy(model.state_dict()), threshold, epoch)
+                    # CPU copies keep checkpoints portable and free GPU memory.
+                    best = (rank, {k: v.detach().cpu().clone() for k, v in model.state_dict().items()},
+                            threshold, epoch)
                     stale = 0
                 else:
                     stale += 1
@@ -157,5 +166,5 @@ def train_attention(config, output):
                      if not regression else None)
     write_run(output, predictions, config['task'],
               dict(config=config, thresholds=thresholds, encoding=encoding, runs=run_records,
-                   class_balance=class_balance),
+                   class_balance=class_balance, language_shuffle=shuffle, hardware=describe_device(device)),
               dict(transform=transform, states=states))

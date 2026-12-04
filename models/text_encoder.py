@@ -33,7 +33,7 @@ def token_chunks(tokenizer, question, answer, representation, maximum=256):
     return chunks
 
 
-def encode(snapshot, output, representation='answers', batch_size=64):
+def encode(snapshot, output, representation='answers', batch_size=64, device='auto'):
     data, interviews = load_snapshot(snapshot)
     output = Path(output)
     output.mkdir(parents=True, exist_ok=True)
@@ -51,8 +51,11 @@ def encode(snapshot, output, representation='answers', batch_size=64):
     os.environ.setdefault('HF_HUB_DISABLE_XET', '1')
     import torch
     from sentence_transformers import SentenceTransformer
+    from .device import resolve_device, describe_device
     torch.set_num_threads(4)
-    model = SentenceTransformer(MODEL, revision=REVISION, device='cpu').eval()
+    device = resolve_device(device)
+    print(f'Encoding on {device}', flush=True)
+    model = SentenceTransformer(MODEL, revision=REVISION, device=str(device)).eval()
     chunks, owners, lengths = [], [], []
     count = 0
     for segments in interviews.segments:
@@ -72,7 +75,7 @@ def encode(snapshot, output, representation='answers', batch_size=64):
         selection = order[start:start+batch_size]
         batch = model.tokenizer.pad([chunks[i] for i in selection], padding=True, return_tensors='pt')
         with torch.inference_mode():
-            values = model(dict(batch))['sentence_embedding'].numpy()
+            values = model({k: v.to(device) for k, v in batch.items()})['sentence_embedding'].float().cpu().numpy()
         for i, value in zip(selection, values):
             sums[owners[i]] += value
             counts[owners[i]] += 1
@@ -85,7 +88,7 @@ def encode(snapshot, output, representation='answers', batch_size=64):
                         offsets=offsets, mean_vectors=means.astype(np.float32))
     metadata = dict(model=MODEL, revision=REVISION, representation=representation,
                     pooling='chunk mean per segment; equal segment mean for linear models',
-                    chunks=len(chunks), segments=count, input_hashes=hashes)
+                    chunks=len(chunks), segments=count, input_hashes=hashes, hardware=describe_device(device))
     path.with_suffix('.json').write_text(json.dumps(metadata, indent=2))
 
 
@@ -95,8 +98,9 @@ def main():
     parser.add_argument('--output', required=True)
     parser.add_argument('--representation', choices=['answers', 'qa'], default='answers')
     parser.add_argument('--batch-size', type=int, default=64)
+    parser.add_argument('--device', default='auto', help='auto (default: CUDA if available), cpu, cuda, or cuda:N')
     args = parser.parse_args()
-    encode(args.data, args.output, args.representation, args.batch_size)
+    encode(args.data, args.output, args.representation, args.batch_size, args.device)
 
 
 if __name__ == '__main__':
