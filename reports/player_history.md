@@ -171,7 +171,7 @@ for task in regression classification; do
 done
 ```
 
-On a fresh checkout, follow [the modeling README](../models/README.md#historical-player-statistics) to populate the annual cache and encode answers directly for the new snapshot. To repeat locally, choose fresh output names and update the configs or CLI overrides. The checked policy is an input; regenerating provider proposals must preserve the documented official-date override.
+On a fresh checkout, follow [the modeling guide](../models/README.md#prepare-data) for the preparation workflow (using the 2013–2020 source range and policy above) to populate the annual cache and encode answers directly for the new snapshot. To repeat locally, choose fresh output names and update the configs or CLI overrides. The checked policy is an input; regenerating provider proposals must preserve the documented official-date override.
 
 ## Verification and limits
 

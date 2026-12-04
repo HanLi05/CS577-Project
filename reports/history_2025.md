@@ -226,7 +226,7 @@ Known inherited interview-round assignment errors remain. Provider-verified hist
 - Configurations: [`models/configs/archive/2015_2025/`](../models/configs/archive/2015_2025/).
 - Source policy: [`history_events_2013_2025.csv`](../data/decisions/history_events_2013_2025.csv).
 - Saved event assignments: [`prediction_event_splits_2015_2025.csv`](../data/decisions/prediction_event_splits_2015_2025.csv).
-- Preparation and full run loops: [modeling README](../models/README.md#expansion-through-2025).
+- Preparation: [modeling guide](../models/README.md#prepare-data). Full run loops: [historical reproduction](../models/HISTORICAL.md#expanded-20152025-matrix).
 - Dataset: `outputs/datasets/2015_2025_history_v1`; source: `outputs/history/2013_2025_v1`.
 - Frozen answer/Q&A caches: `outputs/embeddings/2015_2025_history_v1`.
 - Runs: `outputs/runs/2025/`; execution/audit records: `outputs/2025_execution/`.

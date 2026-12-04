@@ -1,78 +1,43 @@
-# Experiment results
+# Experiment index
 
-The default modeling workflow covers **2015–2025**. Use the
-[modeling guide](../models/README.md) and [active configs](../models/configs/README.md)
-to select arbitrary years, an inclusive range, history features, and screening.
+Start with [the 2015–2025 results](history_2025.md). New experiments use the
+[modeling guide](../models/README.md) and [active configs](../models/configs/README.md).
+Published results below remain tied to their original cohorts and settings.
 
-## Current study
+## Current study: 2015–2025
 
-[History and experiments through 2025](history_2025.md) reports 11,874 prediction
-examples across 300 events, with 2013–2025 scoring history. It compares linear
-statistics/language models, frozen-segment attention, tournament screening,
-independent blending, and retrospective controls. All results are validation-only.
+**11,874 examples, 300 events, 2013–2025 scoring history.** All comparisons use
+validation data. History improves regression; text adds little beyond statistics
+plus history, and learned attention has no consistent advantage over mean pooling.
 
-The main findings are that scoring history improves regression, text contributes
-little beyond statistics plus history, and learned attention has no consistent
-advantage over mean pooling. Different year selections change both training and
-validation populations, so absolute metric changes do not isolate a training-data
-benefit. The year-selection refactor does not change these published results.
+| Comparison | Active recipe / option | Results |
+|---|---|---|
+| Linear next-round regression | `regression.json`; current vs. current-history statistics | [Regression](history_2025.md#regression) |
+| Improvement classification | `classification.json`; same feature comparison | [Classification](history_2025.md#classification) |
+| Mean pooling vs. attention | `attention_regression.json`, `attention_classification.json`; answers or Q&A | [Attention](history_2025.md#frozen-segment-mean-pooling-versus-attention) |
+| Scheduling screen | `--tournament-filter all` or `screened` on the same recipe | All/screened columns in the tables above |
+| Independent text/statistics blend | `python -m models.blend` on matching runs | [Blending](history_2025.md#independent-qa-tf-idf-blending) |
+| Completed-round diagnostics | `control_relative.json`, `control_strokes.json`, `control_shuffled.json` | [Controls](history_2025.md#completed-round-diagnostic-controls) |
 
-## Report index
+Recipes live in `models/configs/`. The default is every year from 2015 through
+2025; use `--years 2015 2018 2022 2025` or an inclusive start/end range.
+Changing years changes both training and validation populations; absolute metric
+changes do not isolate a benefit from additional training data.
 
-| Report | Scope |
-|---|---|
-| [history_2025.md](history_2025.md) | Expanded 2015–2025 study; current reference results |
-| [player_history.md](player_history.md) | Earlier 2015–2020 history, language, and attention comparisons on 6,795 examples |
-| [tournament_screening.md](tournament_screening.md) | Earlier matched scheduling-screen comparisons |
-| [experiment_summary.md](experiment_summary.md) | Historical baseline experiments on the 6,798-example snapshot |
-| [regression.md](regression.md), [binary.md](binary.md) | Historical regression and classification details |
-| [attention.md](attention.md), [fusion_qa.md](fusion_qa.md) | Historical neural and blending results |
-| [control.md](control.md) | Historical completed-round positive/negative controls |
-| [data_audit.md](data_audit.md) | Known timing/label limitations and audit findings |
+## Earlier studies
 
-The earlier test split has been inspected repeatedly. Later development runs
-exclude test predictions and labels, but reuse validation for selection. None
-of these reports establishes an independent final evaluation. The supplied
-scheduling screen is a heuristic, not certified interview-label cleaning.
+| Study | Cohort / evaluation | Reports |
+|---|---|---|
+| Player history and language | 2015–2020; 6,795 examples, validation | [Player history](player_history.md), [tournament screening](tournament_screening.md) |
+| Original baselines | 2015–2020; 6,798 examples, previously explored test split | [Summary](experiment_summary.md), [regression](regression.md), [classification](binary.md), [attention](attention.md), [fusion](fusion_qa.md), [controls](control.md) |
+| Data quality | Known interview timing/label issues | [Data audit](data_audit.md) |
+| Implementation validation | Historical model consolidation checks | [Consolidation checks](consolidation_checks.md) |
 
-## Running comparisons
+Exact recipes and input paths are in the [config archive](../models/configs/archive/README.md);
+commands are in [historical reproduction](../models/HISTORICAL.md). Generated
+artifacts are local and ignored by Git. New runs write a config, selection audits,
+predictions, metrics, and `REPORT.md` under `outputs/runs/`.
 
-```bash
-# Default full study.
-uv run --extra models python -m models.train --config models/configs/regression.json
-
-# Any chosen years, using the same model settings.
-uv run --extra models python -m models.train --config models/configs/regression.json \
-  --years 2015 2018 2022 2025
-
-# Original prediction period, using the shared active workflow.
-uv run --extra models python -m models.train --config models/configs/regression.json \
-  --end-year 2020
-```
-
-The [modeling guide](../models/README.md#outputs-evaluation-and-blending) explains
-output names, selection audits, evaluation, and blending. Use matched selected
-cohorts to compare features or architectures. An arbitrary year selection is
-still evaluated on the preserved random event splits; it is not chronological.
-
-For exact historical recipes, use [the config archive](../models/configs/archive/README.md)
-and [historical reproduction commands](../models/HISTORICAL.md). The expanded
-report's original 30 configs are in `models/configs/archive/2015_2025/`; its eight
-additional blends use the saved linear predictions. Existing local artifacts
-remain in their original locations and are not bundled with a fresh checkout.
-
-## File map
-
-| Location | Contents |
-|---|---|
-| [models/](../models/) | Shared preparation, fitting, and evaluation code |
-| [models/configs/](../models/configs/) | Active shared recipes plus historical archive |
-| [data/decisions/](../data/decisions/) | Versioned source policies, screen, and expanded event split map |
-| `outputs/datasets/` | Immutable prediction snapshots |
-| `outputs/history/` | Scoring-history corpus and provenance |
-| `outputs/embeddings/` | Frozen MiniLM caches |
-| `outputs/runs/` | Saved configs, audits, predictions, metrics, models, and reports |
-
-Only code, configs, tests, and concise reports belong in Git. Generated outputs
-are local ignored artifacts; published tables in this directory remain the
-shareable result summaries.
+These are exploratory results: validation is reused for model selection, the old
+test split has been inspected, and known timing errors remain. The scheduling
+screen is a heuristic. None of these reports establishes an untouched final evaluation.

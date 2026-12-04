@@ -1,36 +1,24 @@
-# Active experiment recipes
+# Active configs
 
-All active JSON configs default to **2015–2025**, the expanded enriched snapshot,
-and validation-only evaluation. Run from the repository root:
+All seven recipes use the expanded snapshot, **2015–2025** by default, and
+validation-only evaluation. See [training and year selection](../README.md#train-and-select-years)
+for commands and [experiment options](../README.md#experiment-options) for overrides.
 
-```bash
-uv run --extra models python -m models.train --config models/configs/regression.json
-uv run --extra models python -m models.train --config models/configs/regression.json --years 2015 2018 2022 2025
-uv run --extra models python -m models.train --config models/configs/regression.json --start-year 2017 --end-year 2023
-```
-
-Use either an explicit list or a range. An omitted endpoint means 2015 or 2025.
-CLI selection replaces the configured years. The same selection applies to
-training and validation examples, while preserving earlier scoring history.
-
-| Config | Task |
+| Config | What it fits |
 |---|---|
-| [regression.json](regression.json) | Broad linear next-round regression |
-| [classification.json](classification.json) | Broad linear improvement classification |
-| [attention_regression.json](attention_regression.json) | Mean pooling versus attention, regression |
-| [attention_classification.json](attention_classification.json) | Mean pooling versus attention, classification |
+| [regression.json](regression.json) | Next-round Ridge: statistics, TF-IDF, MiniLM, and combined features |
+| [classification.json](classification.json) | Logistic improvement classification with the same representations |
+| [attention_regression.json](attention_regression.json) | Mean pooling vs. learned attention, regression |
+| [attention_classification.json](attention_classification.json) | Mean pooling vs. learned attention, classification |
 | [control_relative.json](control_relative.json) | Completed-round field-relative diagnostic |
 | [control_strokes.json](control_strokes.json) | Completed-round raw-stroke diagnostic |
 | [control_shuffled.json](control_shuffled.json) | Shuffled-training-text negative control |
 
-Predictive recipes default to `current_history`; use `--statistics-feature-set
-current`, `history`, or `current_history`. Use `--tournament-filter all|screened`
-on any recipe, and `--representation answers|qa` on attention recipes.
+Predictive recipes default to `current_history`; attention defaults to `answers`.
+All recipes default to unscreened (`all`) events. CLI options override these
+choices without requiring duplicate configs.
 
-`output_template` derives the output path from the selected years and comparison
-options. `--output PATH` overrides it. Existing results cannot be overwritten.
-JSON configs can specify `years: [2015, 2018, 2022]` or `start_year` / `end_year`.
-A legacy config with neither selects all years in its explicit snapshot.
-
-See [the modeling guide](../README.md) for preparation, interpretation, and outputs.
-[Archived configs](archive/README.md) preserve the original published recipes.
+For a custom JSON config, set `years` to an integer list or use `start_year` /
+`end_year`, never both. `output_template` derives paths from years and options;
+`--output` overrides it. A legacy config with no year selection uses its whole
+snapshot. Keep published recipes in the [archive](archive/README.md).

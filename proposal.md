@@ -1,4 +1,4 @@
-> **Status:** This document describes the research plan. Data preparation is implemented, and regression, binary classification, frozen-text, attention, and fusion experiments are available in [models/README.md](models/README.md). Current results and limitations are summarized in [reports/experiment_summary.md](reports/experiment_summary.md).
+> **Status:** This document describes the research plan. Data preparation is implemented, and regression, binary classification, frozen-text, attention, and fusion experiments are available in [models/README.md](models/README.md). Current results and limitations are in [the experiment index](reports/README.md).
 
 
 # Introduction
