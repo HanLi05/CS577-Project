@@ -1,5 +1,7 @@
 # Tiny answer-attention versus mean pooling
 
+For the expanded 2015–2025 cohort and 2013–2025 scoring-history reruns, see [history_2025.md](history_2025.md). The results below preserve the earlier experiment.
+
 Frozen MiniLM; 6798 examples; same event splits as expanded baseline. Neural models include identical statistical inputs. Seeds: [42, 43, 44].
 
 | Model | Trainable parameters | Test MAE | Test RMSE |

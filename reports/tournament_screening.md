@@ -1,5 +1,7 @@
 # Tournament screening: all versus screened
 
+For the expanded 2015–2025 cohort and 2013–2025 scoring-history reruns, see [history_2025.md](history_2025.md). The results below preserve the earlier experiment.
+
 Completed 2026-12-02 on `feature/player-history`. The 16 runs use implementation revision `081aa3bb679b4fa553e973e29dfbf4e280214a0f` and the unchanged `2015_2020_history_v2` snapshot. The preceding historical-statistics comparison remains preserved in [player_history.md](player_history.md). A separate follow-up applies the same screen to the expanded TF-IDF, MiniLM, and attention methods; see [the screened language/attention comparison](player_history.md#expanded-language-methods-with-tournament-screening).
 
 The supplied scheduling screen retains **126 of 177 modeling events (71.19%) and 4,958 of 6,795 examples (72.97%)**. On the screened validation cohort, current-plus-history Ridge has MAE **2.1668**, compared with **2.2093** for current statistics. Full-interview text does not improve either numerical baseline on overall validation MAE, classification macro-F1, or ROC-AUC. Current statistics have the highest screened macro-F1 (0.8007); adding history improves AUC slightly (0.8687 to 0.8716) but lowers macro-F1 (to 0.7765).
@@ -120,14 +122,14 @@ Source policy SHA-256: `9a54a2dd1d7912c17e5f237a159ce1632eb9332ce63ba312197740a2
 
 Inputs remain `outputs/datasets/2015_2020_history_v2` and `outputs/embeddings/2015_2020_history_v2`. Each run is saved under `outputs/runs/screening_{task}_{variant}_{mode}_v1`, with `config.json`, `metadata.json`, `predictions.csv`, fitted models, `REPORT.md`, `tournament_screening.csv`, and `tournament_exclusions.csv`. Run directories, snapshots, and caches are local ignored artifacts; code/configs, the policy/methodology, and this report are versioned.
 
-The eight `models/configs/screening_{task}_{variant}.json` files default to screened and `development_only=true`. Exact command matrix:
+The eight `models/configs/archive/2015_2020/screening_{task}_{variant}.json` files default to screened and `development_only=true`. Exact command matrix:
 
 ```bash
 for mode in all screened; do
   for task in regression classification; do
     for variant in current extended current_text extended_text; do
       .venv/bin/python -m models.train \
-        --config "models/configs/screening_${task}_${variant}.json" \
+        --config "models/configs/archive/2015_2020/screening_${task}_${variant}.json" \
         --tournament-filter "$mode" \
         --output "outputs/runs/screening_${task}_${variant}_${mode}_v1"
     done

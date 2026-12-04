@@ -1,0 +1,32 @@
+{
+  "data": "outputs/datasets/2015_2025_history_v1",
+  "embeddings": "outputs/embeddings/2015_2025_history_v1",
+  "kind": "linear",
+  "task": "regression",
+  "outcome": "current_strokes",
+  "ridge_solver": "lsqr",
+  "models": [
+    "round_only",
+    "bert_answers",
+    "bert_answers_scaled",
+    "tfidf_answers",
+    "tfidf_qa"
+  ],
+  "development_only": true,
+  "tournament_filter": "all",
+  "tournament_exclusions": "data/decisions/pga_tournament_exclusions.csv",
+  "years": [
+    2015,
+    2016,
+    2017,
+    2018,
+    2019,
+    2020,
+    2021,
+    2022,
+    2023,
+    2024,
+    2025
+  ],
+  "output_template": "outputs/runs/{years}/control_strokes_{tournament_filter}"
+}

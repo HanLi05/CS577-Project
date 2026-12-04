@@ -1,5 +1,7 @@
 # Expanded 2015–2020 comparison
 
+For the expanded 2015–2025 cohort and 2013–2025 scoring-history reruns, see [history_2025.md](history_2025.md). The results below preserve the earlier experiment.
+
 6798 examples; 177 events. Random event-grouped 80/10/10, seed 42. New version; old 2015–2016 split and outputs unchanged.
 
 split       stage

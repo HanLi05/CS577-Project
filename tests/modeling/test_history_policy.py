@@ -48,3 +48,26 @@ def test_known_format_exceptions_are_not_overridden_by_generic_provider_metadata
     row = candidate(); row['tournament'] = 'TOUR Championship'
     data = metadata(); data['name'] = row['tournament']
     assert assess_event(row, data, 'https://example.org/final', 'a'*64)['decision'] == 'exclude'
+
+
+def test_preserved_policy_keeps_date_overrides_and_evidence_exactly():
+    import pandas as pd
+    from models.history_policy import assess_event, preserved_policy_rows
+    original = assess_event(candidate(), metadata(), 'https://example.org/final', 'a'*64)
+    original.update(start_date='2014-01-03', review_method='documented_override', evidence='official correction')
+    inventory = pd.DataFrame([candidate(), dict(candidate(), event_id='456', tournament='New Open')])
+    kept = preserved_policy_rows(inventory, pd.DataFrame([original]))
+    assert kept == {'123': original}
+
+
+@pytest.mark.parametrize('problem', ['missing', 'renamed', 'duplicate'])
+def test_preserved_policy_rejects_changed_event_identity(problem):
+    import pandas as pd
+    from models.history_policy import assess_event, preserved_policy_rows
+    original = assess_event(candidate(), metadata(), 'https://example.org/final', 'a'*64)
+    inventory = pd.DataFrame([candidate()])
+    if problem == 'missing': inventory.loc[0, 'event_id'] = '456'
+    if problem == 'renamed': inventory.loc[0, 'tournament'] = 'Different Open'
+    if problem == 'duplicate': inventory = pd.concat([inventory, inventory])
+    with pytest.raises(ValueError, match='[Pp]reserved|[Ii]nventory'):
+        preserved_policy_rows(inventory, pd.DataFrame([original]))

@@ -1,5 +1,7 @@
 # Next-round improvement classification
 
+For the expanded 2015–2025 cohort and 2013–2025 scoring-history reruns, see [history_2025.md](history_2025.md). The results below preserve the earlier experiment.
+
 1 if next-round field-relative score < current-round field-relative score minus 1e-9; otherwise 0. Ties are not improvement.
 Existing 2015–2020 post-round 1–3 examples, unchanged event-grouped 80/10/10 splits; pre-tournament excluded.
 

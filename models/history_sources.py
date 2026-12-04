@@ -150,7 +150,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--root', type=Path, default=Path('.'))
     parser.add_argument('--start-year', type=int, default=2013)
-    parser.add_argument('--end-year', type=int, default=2020)
+    parser.add_argument('--end-year', type=int, default=2025)
     parser.add_argument('--events', type=Path, help='Reviewed source-event policy CSV')
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--offline', action='store_true')

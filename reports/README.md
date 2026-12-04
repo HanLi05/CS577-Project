@@ -1,104 +1,78 @@
-# Experiment index
+# Experiment results
 
-This page maps the project's prediction experiments to their configs, run
-commands, reports, and local outputs. For the shared implementation and complete
-data-preparation workflow, start with the [modeling README](../models/README.md).
+The default modeling workflow covers **2015–2025**. Use the
+[modeling guide](../models/README.md) and [active configs](../models/configs/README.md)
+to select arbitrary years, an inclusive range, history features, and screening.
 
-## What is being tested
+## Current study
 
-| Study | Comparison and status | Results and limitations |
-|---|---|---|
-| Earlier prediction baselines | Statistics, TF-IDF, frozen MiniLM/BERT-family embeddings, attention, and blending on the earlier 6,798-example snapshot. These are historical test-set results; that test split has been inspected repeatedly. | [experiment_summary.md](experiment_summary.md), plus the detailed [regression](regression.md), [classification](binary.md), [attention](attention.md), and [fusion](fusion_qa.md) reports. Do not treat these as a final independent evaluation. |
-| Player history and language methods | On a new 6,795-example, 177-event cohort, compare current statistics with current-plus-history. Add answer/Q&A TF-IDF, frozen MiniLM answer/Q&A vectors (raw and scaled), and mean pooling versus learned attention. Regression and classification use matched inputs. These runs are development-only: they report validation results and do not produce test predictions or metrics. | [player_history.md](player_history.md). The measured gains are exploratory, selected on the same 18-event validation set, and do not establish generalization. |
-| Tournament screening | Compare `all` versus a heuristic `screened` event set using the frozen history-v2 snapshot and development-only evaluation. The original matched screen runs use statistics/history and frozen answer embeddings; the expanded language study applies screening to TF-IDF, MiniLM answer/Q&A, and attention variants. Screening is not a manual timing audit. | [tournament_screening.md](tournament_screening.md) and the [screened language/attention comparison](player_history.md#expanded-language-methods-with-tournament-screening). Read both reports' policy and selection caveats before interpreting differences. |
+[History and experiments through 2025](history_2025.md) reports 11,874 prediction
+examples across 300 events, with 2013–2025 scoring history. It compares linear
+statistics/language models, frozen-segment attention, tournament screening,
+independent blending, and retrospective controls. All results are validation-only.
 
-The current history features cover a selected, policy-filtered scoring corpus;
-they are not complete career histories. The data-quality and timing limitations
-described in the reports remain relevant across studies.
+The main findings are that scoring history improves regression, text contributes
+little beyond statistics plus history, and learned attention has no consistent
+advantage over mean pooling. Different year selections change both training and
+validation populations, so absolute metric changes do not isolate a training-data
+benefit. The year-selection refactor does not change these published results.
 
-## How to run
+## Report index
 
-Run commands from the repository root. Install the optional model and test
-dependencies with Python 3.12:
+| Report | Scope |
+|---|---|
+| [history_2025.md](history_2025.md) | Expanded 2015–2025 study; current reference results |
+| [player_history.md](player_history.md) | Earlier 2015–2020 history, language, and attention comparisons on 6,795 examples |
+| [tournament_screening.md](tournament_screening.md) | Earlier matched scheduling-screen comparisons |
+| [experiment_summary.md](experiment_summary.md) | Historical baseline experiments on the 6,798-example snapshot |
+| [regression.md](regression.md), [binary.md](binary.md) | Historical regression and classification details |
+| [attention.md](attention.md), [fusion_qa.md](fusion_qa.md) | Historical neural and blending results |
+| [control.md](control.md) | Historical completed-round positive/negative controls |
+| [data_audit.md](data_audit.md) | Known timing/label limitations and audit findings |
 
-```bash
-uv sync --python 3.12 --extra models --extra dev --locked
-```
+The earlier test split has been inspected repeatedly. Later development runs
+exclude test predictions and labels, but reuse validation for selection. None
+of these reports establishes an independent final evaluation. The supplied
+scheduling screen is a heuristic, not certified interview-label cleaning.
 
-The prediction snapshots, history corpus, embeddings, fitted models, and run
-reports are generated under the ignored `outputs/` directory; they are not
-committed. A fresh checkout must first create or obtain the required source
-datasets and then build the snapshots and caches. Follow the
-[data, split, and embedding instructions](../models/README.md#data-and-frozen-splits),
-then the [history preparation instructions](../models/README.md#historical-player-statistics).
-The exact historical input artifacts used for the published results are not
-bundled with the repository.
-
-### Player-history and language comparisons
-
-The eight initial history configs are named
-`history_{regression|classification}_{current|extended|current_text|extended_text}.json`.
-After preparing the history-v2 snapshot and answer embeddings, run them with:
+## Running comparisons
 
 ```bash
-for task in regression classification; do
-  for variant in current extended current_text extended_text; do
-    uv run --extra models python -m models.train \
-      --config "models/configs/history_${task}_${variant}.json"
-  done
-done
+# Default full study.
+uv run --extra models python -m models.train --config models/configs/regression.json
+
+# Any chosen years, using the same model settings.
+uv run --extra models python -m models.train --config models/configs/regression.json \
+  --years 2015 2018 2022 2025
+
+# Original prediction period, using the shared active workflow.
+uv run --extra models python -m models.train --config models/configs/regression.json \
+  --end-year 2020
 ```
 
-The expanded linear comparisons use
-`history_language_{task}_{current|extended}.json`; attention comparisons use
-`history_attention_{task}_{answers|qa}_{current|extended}.json`. For example:
+The [modeling guide](../models/README.md#outputs-evaluation-and-blending) explains
+output names, selection audits, evaluation, and blending. Use matched selected
+cohorts to compare features or architectures. An arbitrary year selection is
+still evaluated on the preserved random event splits; it is not chronological.
 
-```bash
-uv run --extra models python -m models.train \
-  --config models/configs/history_language_regression_current.json
+For exact historical recipes, use [the config archive](../models/configs/archive/README.md)
+and [historical reproduction commands](../models/HISTORICAL.md). The expanded
+report's original 30 configs are in `models/configs/archive/2015_2025/`; its eight
+additional blends use the saved linear predictions. Existing local artifacts
+remain in their original locations and are not bundled with a fresh checkout.
 
-uv run --extra models python -m models.train \
-  --config models/configs/history_attention_regression_answers_current.json
-```
-
-All of these configs default to `development_only=true`. The full matched
-language/attention command loops and method details are in the
-[modeling README](../models/README.md#matched-language-method-comparisons).
-
-### Tournament-screening comparisons
-
-The `screening_{task}_{variant}.json` configs default to the screened policy.
-The [screening report](tournament_screening.md#selected-settings-and-reproduction)
-contains the full 16-run matrix; to run one config in `all` mode, pass an explicit
-mode and a fresh output directory:
-
-```bash
-uv run --extra models python -m models.train \
-  --config models/configs/screening_regression_current.json \
-  --tournament-filter all \
-  --output outputs/runs/screening_regression_current_all_v1
-```
-
-Existing run directories are not overwritten. Use a new `--output` path for
-reruns and preserve each run's config, input hashes, metrics, and predictions
-together.
-
-## Where files and results live
+## File map
 
 | Location | Contents |
 |---|---|
-| [`src/golf_matching/`](../src/golf_matching/) | Interview collection, parsing, matching, and dataset preparation |
-| [`models/`](../models/) | Prediction datasets, history enrichment, text encoders, models, evaluation, and CLI entry points |
-| [`models/configs/`](../models/configs/) | Versioned JSON configs for baseline, history/language, attention, and screening runs |
-| [`data/decisions/`](../data/decisions/) | Versioned collection and history/screening policy inputs |
-| [`reports/`](./) | Versioned experiment summaries, results, methodology, and limitations |
-| `outputs/datasets/` | Local prediction snapshots and split mappings |
-| `outputs/history/` | Local full-field scoring corpus and provenance |
-| `outputs/embeddings/` | Local frozen MiniLM vector caches |
-| `outputs/runs/` | Per-run configs, metadata, fitted models, predictions, metrics, and reports |
+| [models/](../models/) | Shared preparation, fitting, and evaluation code |
+| [models/configs/](../models/configs/) | Active shared recipes plus historical archive |
+| [data/decisions/](../data/decisions/) | Versioned source policies, screen, and expanded event split map |
+| `outputs/datasets/` | Immutable prediction snapshots |
+| `outputs/history/` | Scoring-history corpus and provenance |
+| `outputs/embeddings/` | Frozen MiniLM caches |
+| `outputs/runs/` | Saved configs, audits, predictions, metrics, models, and reports |
 
-The run directory is taken from each config's `output` field unless overridden
-on the command line. The result tables in the versioned reports are the
-shareable summaries; local run folders and large generated artifacts remain
-ignored by Git. For supported commands and config semantics, use the
-[modeling README](../models/README.md).
+Only code, configs, tests, and concise reports belong in Git. Generated outputs
+are local ignored artifacts; published tables in this directory remain the
+shareable result summaries.

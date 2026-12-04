@@ -15,9 +15,28 @@ import requests
 from golf_matching.preprocessing import normalize
 from golf_matching.sources import Cache, CacheError
 from .dataset import sha256
-from .history_sources import EVENT_COLUMNS
+from .history_sources import EVENT_COLUMNS, validate_events
 
 METHOD = 'espn_final_metadata_v1'
+
+
+def preserved_policy_rows(candidates, existing):
+    """Retain reviewed decisions verbatim, including explicit local-date overrides."""
+    existing = validate_events(existing)
+    if candidates.event_id.duplicated().any():
+        raise ValueError('Inventory contains duplicate event IDs')
+    inventory = candidates.set_index('event_id')
+    rows = {}
+    for row in existing.to_dict('records'):
+        eid = row['event_id']
+        if eid not in inventory.index:
+            raise ValueError(f'Preserved policy event {eid} is absent from the inventory')
+        candidate = inventory.loc[eid]
+        if (normalize(row['tournament']) != normalize(candidate.tournament)
+                or row['start_date'][:4] != candidate.start_date[:4]):
+            raise ValueError(f'Preserved policy event {eid} has a conflicting inventory identity')
+        rows[eid] = row
+    return rows
 
 
 def assess_event(candidate, metadata, evidence_url, source_hash):
@@ -73,12 +92,17 @@ def main():
     parser.add_argument('--inventory', type=Path, required=True)
     parser.add_argument('--scored-events', type=Path, help='Corpus exclusions.csv identifying events with raw scores')
     parser.add_argument('--root', type=Path, default=Path('.'))
+    parser.add_argument('--existing-policy', type=Path,
+                        help='Preserve these reviewed decisions; assess only newly discovered events')
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--offline', action='store_true')
     args = parser.parse_args()
     if args.output.exists():
         parser.error('Use a new event-policy file; existing decisions are never overwritten')
     candidates = pd.read_csv(args.inventory, dtype=str, keep_default_na=False)
+    preserved = (preserved_policy_rows(candidates,
+        pd.read_csv(args.existing_policy, dtype=str, keep_default_na=False))
+        if args.existing_policy else {})
     scored = (set(pd.read_csv(args.scored_events, dtype=str, keep_default_na=False).event_id)
               if args.scored_events else set(candidates.event_id))
     cache = Cache(args.root / 'data/raw/http', offline=args.offline, delay=1.)
@@ -87,7 +111,9 @@ def main():
     temporary = args.output.with_suffix('.partial.csv')
     for index, candidate in enumerate(candidates.to_dict('records')):
         eid = candidate['event_id']
-        if eid not in scored:
+        if eid in preserved:
+            row = preserved[eid]
+        elif eid not in scored:
             row = dict(candidate, decision='exclude', reason='No source hole scores in requested years',
                        review_method=METHOD)
         else:

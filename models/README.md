@@ -1,271 +1,254 @@
 # Golf prediction models
 
-A single modeling package for the existing interview collection pipeline. Run commands from the repository root. The collector remains in `src/golf_matching/`; modeling never edits its decision worksheets.
+The default study uses **2015–2025 prediction interviews** and **2013–2025 scoring
+history**. All seven [active recipes](configs/README.md) use the same frozen
+11,874-example, 300-event snapshot and validation-only evaluation. Select any
+years without copying configs, rebuilding embeddings, or changing event splits.
 
-For an experiment-by-experiment index, run commands, and report/output locations,
-see [reports/README.md](../reports/README.md).
+For measured results, see [the expanded report](../reports/history_2025.md).
+[Historical reproduction](HISTORICAL.md) preserves earlier commands and recipes.
 
 ## Setup
 
-Use Python 3.12. Install the core, model and test dependencies:
+Run from the repository root with Python 3.12:
 
 ```bash
 uv sync --python 3.12 --extra models --extra dev --locked
 ```
 
-The lockfile pins resolved dependencies; the model extra bounds scikit-learn, PyTorch, SentenceTransformers and Transformers to the tested API families. Historical experiments used the machine's existing environment; the summary records those results separately from new runs.
+Raw data, prepared snapshots, embeddings, and fitted runs live locally and are
+ignored by Git. If the default snapshot and both caches already exist, proceed
+to training. For a fresh checkout, use the preparation steps below first.
 
-## Data and frozen splits
-
-First follow the collection workflow in the root README to produce `data/processed/dataset.parquet` and `scores.parquet`. Raw/processed files are generated locally and are not committed. The first collection can take hours.
-
-Create a versioned prediction snapshot:
+## Train and select years
 
 ```bash
-uv run --extra models python -m models.dataset \
-  --start-year 2015 --end-year 2020 \
-  --output outputs/datasets/2015_2020
-```
-
-The builder excludes flagged/unapproved formats using `data/decisions/pga_events.csv`, requires complete current history and next-round targets, and keeps one interview per player/event/round (lowest interview ID). Full-field means include golfers without interviews. Pre-tournament interviews predict round 1; post-round 1–3 interviews predict the next round. No future outcomes enter features.
-
-The split is **random 80/10/10 grouped by tournament-year**, seed 42, approximately by event count rather than row count. It is not chronological. A snapshot directory cannot be overwritten. To expand the dataset, create a new directory and update your config; do not regenerate an existing split.
-
-On Addison's existing checkout, `outputs/datasets/2015_2020/` already contains the preserved 6,798-example, 177-event snapshot and its unchanged splits. Do not run the builder over that directory. Those local files are not part of a fresh clone; teammates must regenerate them or obtain the exact frozen snapshot separately.
-
-## Embeddings
-
-```bash
-uv run --extra models python -m models.text_encoder \
-  --data outputs/datasets/2015_2020 --representation answers \
-  --output outputs/embeddings/2015_2020
-
-uv run --extra models python -m models.text_encoder \
-  --data outputs/datasets/2015_2020 --representation qa \
-  --output outputs/embeddings/2015_2020
-```
-
-Uses frozen `all-MiniLM-L6-v2` at a fixed revision. Answer-only and joint Q&A share one implementation. Long segments are chunked without discarding tokens; long questions are split into 96-token parts and repeated against answer chunks. Cache files retain both segment vectors and interview means. Input hashes prevent using a cache with a different snapshot. Encoder downloads live under `outputs/huggingface/`.
-
-Existing answer/Q&A caches were migrated on Addison's checkout; these commands reuse them. A fresh clone downloads the encoder and computes embeddings.
-
-## Train and evaluate
-
-```bash
+# Default: all years 2015–2025, current statistics plus player history.
 uv run --extra models python -m models.train --config models/configs/regression.json
-uv run --extra models python -m models.train --config models/configs/classification.json
-uv run --extra models python -m models.train --config models/configs/control.json
-uv run --extra models python -m models.train --config models/configs/attention.json
-uv run --extra models python -m models.train --config models/configs/attention_qa.json
-uv run --extra models python -m models.train --config models/configs/attention_binary.json
-uv run --extra models python -m models.train --config models/configs/attention_binary_qa.json
+
+# An arbitrary selection, including nonconsecutive years.
+uv run --extra models python -m models.train --config models/configs/regression.json \
+  --years 2015 2018 2022 2025
+
+# A single year.
+uv run --extra models python -m models.train --config models/configs/classification.json \
+  --years 2019
+
+# Inclusive range; either endpoint can be omitted (defaults: 2015 and 2025).
+uv run --extra models python -m models.train --config models/configs/regression.json \
+  --start-year 2017 --end-year 2023
 ```
 
-Use `--data`, `--embeddings`, or `--output` to override config paths. Existing run directories cannot be overwritten. Store a new run under a new name instead.
+Use `--years YEAR [YEAR ...]` **or** `--start-year` / `--end-year`, never both.
+Lists are sorted and deduplicated. CLI selections replace the config selection.
+Unavailable years, invalid ranges, and selections with no remaining training or
+validation examples fail explicitly. The supplied snapshot supports 2015–2025.
+Custom snapshots can support other years; set their paths with `--data` and
+`--embeddings` and select their years explicitly. The active recipes also supply
+the built-in tournament policy, which must cover every event in the snapshot,
+even in `all` mode. For additional events, supply a covering policy with
+`--tournament-exclusions`, or use a custom config without `tournament_exclusions`
+when running in `all` mode.
 
-- Regression predicts `next score - next field mean`; lower is better. Select Ridge alpha on validation MAE, report MAE/RMSE.
-- Classification uses post-round examples only: label 1 if the next field-relative score is lower than the completed round, otherwise 0. Ties within 1e-9 count as not improved. Logistic C and thresholds are selected on validation macro-F1, with ROC-AUC tie-breaks. Report class balance, accuracy, balanced accuracy, macro-F1, ROC-AUC, precision/recall and confusion matrices.
-- The control predicts the completed round from text and is explicitly retrospective. `control.json` uses field-relative score; set `outcome` to `current_strokes` to run the raw-score control.
-- Neural models use a 64-dimensional projection, two 2-head attention layers and masked pooling, with a matched mean-pooling control where configured. Numeric features are identical between controls. Train using AdamW, validation early stopping, and all three fixed seeds. BERT is frozen. Classification selects thresholds on validation data; regression uses MSE with training-only target scaling.
-- Preprocessing, vocabulary, IDF, imputation, and scaling are fitted on training rows only. Numeric feature names are explicitly selected, never inferred from all dataframe columns.
+Selection applies to prediction examples in **both training and validation**.
+The split remains random and grouped by tournament-year, not chronological.
+A year toggle does not create a new split or a future-year holdout. Test rows
+remain outside all active fits, predictions, and exported labels.
 
-Each run saves config/input hashes, fitted models, predictions, metrics, and a report. Neural runs also save weights and training history. Load only trusted local pickle/checkpoint files.
+Earlier scoring history stays available under the existing past-only policy.
+For example, `--years 2022 2025` can use eligible scoring history before those
+years; it does not restrict the history source to 2022 and 2025. Event splits,
+history features, and embedding positions stay fixed in the source snapshot.
 
-Re-evaluate saved predictions without training:
+## Models and comparison options
 
-```bash
-uv run --extra models python -m models.evaluate outputs/runs/classification
-```
-
-Compare added text information to the statistics-only baseline, not only to majority accuracy. Do not compare regression MAE directly with classification accuracy.
-
-## Independent blending
-
-After the classification run, independently regularized text/statistics predictions can be blended without retraining:
-
-```bash
-uv run --extra models python -m models.blend \
-  --statistics-run outputs/runs/classification \
-  --text-run outputs/runs/classification \
-  --text-model tfidf_qa --output outputs/runs/classification_blend
-```
-
-The text model must be chosen on validation results, not test performance. Here Q&A TF-IDF is the historical validation-selected variant. Fusion weight and threshold are selected on validation only. Predictions must have identical IDs, labels and splits. The same command supports regression runs and a regression text model such as `bert_answers`.
-
-## Audit
-
-```bash
-uv run --extra models python -m models.audit \
-  --data outputs/datasets/2015_2020 --output outputs/audits/2015_2020
-```
-
-This generates a blind parser/timing worksheet, transcript excerpts and heuristic score flags. It does not change labels. Score mentions may refer to other players or earlier rounds. Current assignments still assume one round per scheduled calendar day: weather delays, local-date offsets and multiple rounds on one date can invalidate this. Confirmed examples are documented in `reports/data_audit.md`. Passing join tests does not prove real-world timing accuracy.
-
-## Code map and tests
-
-| Module | Responsibility |
+| Recipe in `models/configs/` | What it fits |
 |---|---|
-| `dataset.py` | Targets, inclusion policy, saved splits and snapshot loading |
-| `features.py` | Training-fitted statistical/TF-IDF features and cache validation |
-| `text_encoder.py` | Frozen answer/Q&A encoding, chunking and caching |
-| `linear.py` | Ridge/logistic fitting and validation selection |
-| `attention.py` | Small attention/mean-pooling model architecture |
-| `training.py` | Shared neural regression/classification loop |
-| `train.py` | Config CLI and linear experiment orchestration |
-| `evaluate.py` | Common metrics, reporting and saved-prediction evaluation |
-| `blend.py` | Independent predictor fusion |
-| `audit.py` | Read-only data quality review |
+| `regression.json` | Statistics, answer/Q&A TF-IDF, frozen MiniLM, and combined Ridge models |
+| `classification.json` | The same representations for improvement classification |
+| `attention_regression.json` | Frozen segments with mean pooling and learned attention, three seeds |
+| `attention_classification.json` | The same pooling comparison for improvement classification |
+| `control_relative.json` | Retrospective completed-round field-relative score |
+| `control_strokes.json` | Retrospective completed-round raw strokes |
+| `control_shuffled.json` | Completed-round negative control with shuffled training Q&A |
+
+Regression predicts the next round's strokes minus the full-field mean and
+selects Ridge regularization using validation MAE. Classification uses post-round
+interviews: the label is whether the next field-relative score improves on the
+completed round (ties are not improvement). It selects logistic regularization
+and thresholds using validation macro-F1, with the existing tie-breaks.
+
+### Historical player statistics
+
+The four predictive recipes default to `current_history`. Switch the numeric
+features with `--statistics-feature-set current`, `history`, or `current_history`:
 
 ```bash
-uv run --extra models --extra dev pytest -q
+uv run --extra models python -m models.train --config models/configs/regression.json \
+  --years 2015 2018 2022 2025 --statistics-feature-set current
 ```
 
-Core collection tests remain unchanged. Modeling tests live in `tests/modeling/` and skip when optional model dependencies are absent. The existing Conda environment can run all tests with `PYTHONPATH=src:. python -m pytest -q`.
+History contains last-8 and last-50 mean field-relative scores, sample standard
+deviation over up to 50 rounds, available prior-round count, and missingness
+flags. Events must finish strictly before the earlier of the interview date and
+current event start. Current-event rounds and every validation/test source event
+are excluded. Zero-history examples remain; imputation and scaling fit training
+rows only. Counts describe the selected corpus, not complete career histories.
 
-## Outputs and previous experiments
+### Tournament scheduling screen
 
-Only code, configs, tests and concise reports belong in Git. `outputs/` is ignored and contains datasets, caches, model weights, predictions, logs and the preserved `outputs/legacy_models/` archive. Archived scripts describe the original experimental layout and are reference material, not supported entry points. New code never imports or depends on that archive. Use this README for commands.
-
-See [reports/experiment_summary.md](../reports/experiment_summary.md) for the
-earlier experiments and [reports/player_history.md](../reports/player_history.md)
-for the later development-only history and language comparisons. The earlier
-test split has been inspected repeatedly, and known timing errors remain; neither
-report is an independent final evaluation. History features are implemented for
-the selected scoring corpus, but this is not a complete career-history source.
-Reserve a fresh final evaluation once the methodology is fixed.
-
-## Historical player statistics
-
-`models/history_sources.py` builds full-field prior scoring records independently of interview collection. `models/history.py` attaches recent/longer-term scoring averages, variability, and available-history counts to a new immutable snapshot. `reports/player_history.md` records the initial development comparison; it does not replace the historical reports above.
-
-The six added columns are `history_mean_8`, `history_mean_50`, `history_std_50` (sample standard deviation), `history_n_rounds`, `history_missing`, and `history_std_missing`. Averages use up to the last 8/50 eligible rounds, with no minimum-history exclusion. Missing continuous values are imputed from training rows; entirely missing training columns use a zero computational fallback plus explicit missing flags. Counts refer to this data source, not full career history.
-
-History uses other tournaments completed strictly before `min(interview_date, current_event_start_date)`. Current-event performance remains in the original feature block. Since the development splits are random, all source events assigned validation/test are excluded from the historical reference pool, including when constructing later training features. Eligible source events outside the interview snapshot still contribute. This conservative policy prevents held-out outcomes from entering later training covariates; a future chronological evaluation can define a different information policy explicitly.
-
-### Source eligibility and evidence
-
-`data/decisions/history_events.csv` is a separate, versioned source-scoring policy. It does not modify the collector's decisions or human validation records. `include` requires individual Medal scoring, a single documented 18-hole course, final event status, and agreeing provider/schedule dates. Known format and multi-course exceptions are excluded; unknown or conflicting records stay pending. The initial source range is 2013–2020, including a two-year warm-up.
-
-The `espn_final_metadata_v1` method records the public event URL and the cached response hash. For these rows, `date_status=verified` means checked against the provider's final-event records and the cached schedule. It does **not** mean independently established player completion timestamps or an exhaustive weather/interview audit. Source errors remain possible. The separate disrupted-interview review is still needed before final research conclusions.
-
-The saved policy includes one official local-date override: the 2018 HSBC Champions began October 25, despite the provider's October 24 date. Its evidence and original date are recorded in the policy row. Retain this override when reviewing a regenerated policy; it does not correct inherited interview-round assignments.
-
-To discover/inspect the source inventory in a fresh output location:
+`--tournament-filter all` is the default. `screened` removes events flagged by
+[data/decisions/pga_tournament_exclusions.csv](../data/decisions/pga_tournament_exclusions.csv):
 
 ```bash
-uv run --extra models python -m models.history_sources \
-  --start-year 2013 --end-year 2020 --output outputs/history/inventory_2013_2020
-
-# Optional: generate a NEW policy proposal from public final-event metadata.
-# Review it before replacing any saved policy decisions.
-uv run --extra models python -m models.history_policy \
-  --inventory outputs/history/inventory_2013_2020/candidate_events.csv \
-  --scored-events outputs/history/inventory_2013_2020/exclusions.csv \
-  --output outputs/history/proposed_events.csv
-
-uv run --extra models python -m models.history_sources \
-  --start-year 2013 --end-year 2020 --events data/decisions/history_events.csv \
-  --offline --output outputs/history/2013_2020_v2
+uv run --extra models python -m models.train --config models/configs/classification.json \
+  --years 2017 2019 2024 --tournament-filter screened
 ```
 
-The first command fetches missing annual files using the existing immutable HTTP cache. It makes no event approvals. The policy command also supports `--offline` once its event metadata is cached. An empty or incomplete approved policy is allowed and yields explicit exclusions and missing histories, not guessed scores.
-
-### Enrich and compare
-
-Use an existing verified source snapshot, or build a new named development cohort once with `models.dataset`. The initial run used a new `outputs/datasets/2015_2020_history_base` snapshot because the exact historical artifact was absent. Enrichment copies its original example columns, interviews, scores, audit files, and saved split mapping unchanged; it never reassigns splits. The new manifest records parent hashes, history inputs, feature policy, and provenance. Loaders reject changes to files listed in an enriched snapshot manifest.
-
-Enrichment requires the parent prediction dataset, interviews, scores, saved splits, and manifest. It freezes hashes before reading, checks input and copied-file integrity before publication, and writes `history_example_audit.parquet` for every example, including zero-history players. That audit records the cutoff, round count, and nullable latest source completion date; `history_provenance.parquet` identifies each contributing player-round.
-
-```bash
-uv run --extra models python -m models.history \
-  --snapshot outputs/datasets/2015_2020_history_base \
-  --history outputs/history/2013_2020_v2 \
-  --output outputs/datasets/2015_2020_history_v2
-
-# The enriched prediction file has new bytes, so its cache is new too.
-uv run --extra models python -m models.text_encoder \
-  --data outputs/datasets/2015_2020_history_v2 --representation answers \
-  --output outputs/embeddings/2015_2020_history_v2
-
-uv run --extra models python -m models.text_encoder \
-  --data outputs/datasets/2015_2020_history_v2 --representation qa \
-  --output outputs/embeddings/2015_2020_history_v2
-
-for task in regression classification; do
-  for variant in current extended current_text extended_text; do
-    uv run --extra models python -m models.train \
-      --config "models/configs/history_${task}_${variant}.json"
-  done
-done
-```
-
-Use fresh output names when rerunning; none of these commands overwrites a snapshot, corpus, policy, embedding cache, or model run. On this working branch the initial artifacts already exist locally under the paths above and are ignored by Git.
-
-The eight configs hold the cohort, splits, hyperparameter grids, and frozen answer encoder constant. `statistics_feature_set` selects `current` (the unchanged default), `history`, or `current_history`. Both text variants use the same scaled frozen answer embeddings. Classification keeps the existing post-round subset and improvement definition.
-
-All history configs set `development_only=true`: task selection removes test rows before model fitting, prediction, label export, and metric reporting. Reports show validation metrics and preserve the full snapshot only for identity/hash validation. Old configs retain their previous evaluation behavior. Linear and attention models support current/history feature sets in development-only mode; the encoder remains frozen in attention runs. These validation comparisons are exploratory and do not establish an untouched final evaluation.
+The screen intersects the year selection. It changes the prediction cohort, not
+its fixed scoring-history reference pool. `--tournament-exclusions PATH` selects
+a different supplied policy; malformed or incomplete policies fail explicitly.
+These flags are a scheduling heuristic, not a verified interview-label audit.
+See [the policy methodology](../data/decisions/pga_tournament_exclusions_methodology.md).
 
 ### Matched language-method comparisons
 
-The expanded experiment reuses this same cohort and saved split to compare history
-with four existing text representations: answer-only and Q&A TF-IDF, plus frozen
-MiniLM answer-only and Q&A embeddings. For each frozen-embedding representation,
-both raw and training-scaled variants are retained. The linear configs fit each
-representation with current statistics and again with current statistics plus
-history. They also retain language-only and statistics-only baselines. All
-vectorizers and scalers are fitted on training rows only.
+The broad linear recipes include statistics-only, language-only, and combined
+models; separate numeric/text configs are unnecessary. TF-IDF vocabulary/IDF,
+numeric imputation/scaling, and optional embedding scaling fit training rows only.
 
-Attention configs compare uniform mean pooling with learned attention over the
-same frozen answer or Q&A segment vectors, each with current statistics and with
-current statistics plus history. They use the existing architecture, validation
-early stopping, and seeds 42, 43, and 44. Attention changes the segment aggregator
-and prediction head; it does not fine-tune MiniLM.
-
-The configs cover both tasks and default to `development_only=true`; neither
-linear nor attention runs produce test predictions, labels, or metrics:
+Attention recipes compare mean pooling and learned attention with seeds 42, 43,
+and 44. Use `--representation answers` (default) or `--representation qa`:
 
 ```bash
-for task in regression classification; do
-  for feature_set in current extended; do
-    uv run --extra models python -m models.train \
-      --config "models/configs/history_language_${task}_${feature_set}.json"
-  done
-  for representation in answers qa; do
-    for feature_set in current extended; do
-      uv run --extra models python -m models.train \
-        --config "models/configs/history_attention_${task}_${representation}_${feature_set}.json"
-    done
-  done
+uv run --extra models python -m models.train --config models/configs/attention_regression.json \
+  --years 2016 2019 2023 --representation qa --tournament-filter screened
+```
+
+MiniLM stays frozen. Its encoder revision, model architecture, learning rate,
+early stopping, and search grids are unchanged. The controls are retrospective
+and do not demonstrate next-round prediction.
+
+## Outputs, evaluation, and blending
+
+Active recipes derive paths from years and experiment choices, for example:
+
+```text
+outputs/runs/2015_2025/regression_current_history_all/
+outputs/runs/2015+2018+2022+2025/regression_current_history_all/
+outputs/runs/2017_2023/attention_regression_qa_current_history_screened/
+```
+
+An underscore joins endpoints of a contiguous range; `+` joins a nonconsecutive
+selection. Use `--output outputs/runs/my_rerun` for a custom name or repeat run.
+Existing run directories are never overwritten. Custom data/policy paths do not
+change the automatic run name; use an explicit output name for those comparisons.
+
+Each run saves its resolved config and hashes, fitted models, predictions,
+metrics, and `REPORT.md`. `year_selection.csv` records all snapshot events,
+year selection, and the number of examples actually included after screening,
+task, and split restrictions. `tournament_screening.csv` separately audits the
+screen across the full snapshot **before** year/task/split restrictions. Neither
+audit exports held-out outcome labels. Neural runs also save weights and history.
+
+```bash
+uv run --extra models python -m models.evaluate \
+  outputs/runs/2015_2025/regression_current_history_all
+
+uv run --extra models python -m models.blend \
+  --statistics-run outputs/runs/2015_2025/regression_current_history_all \
+  --text-run outputs/runs/2015_2025/regression_current_history_all \
+  --text-model tfidf_qa --output outputs/runs/2015_2025/regression_blend
+```
+
+Blend inputs must contain identical IDs, labels, and splits. Weights and
+classification thresholds are selected on validation only. Compare text against
+statistics on the same selected cohort. Absolute metrics across different year
+selections also reflect changing evaluation populations.
+
+## Data and frozen splits
+
+### Expansion through 2025
+
+First produce `data/processed/dataset.parquet` and `scores.parquet` using the
+[root collection workflow](../README.md#running-the-pipeline), or obtain the exact
+frozen inputs. Collection can take hours. Then, for a fresh output location:
+
+```bash
+# Preparation defaults to prediction years 2015–2025.
+# The committed assignments reproduce the expanded study's event splits.
+uv run --extra models python -m models.dataset \
+  --preserve-splits data/decisions/prediction_event_splits_2015_2025.csv \
+  --output outputs/datasets/2015_2025_history_base
+
+# Source defaults are 2013–2025, including the two-year warm-up.
+# Fetches missing annual source files; add --offline if already cached.
+uv run --extra models python -m models.history_sources \
+  --events data/decisions/history_events_2013_2025.csv \
+  --output outputs/history/2013_2025_v1
+
+uv run --extra models python -m models.history \
+  --snapshot outputs/datasets/2015_2025_history_base \
+  --history outputs/history/2013_2025_v1 \
+  --output outputs/datasets/2015_2025_history_v1
+
+for representation in answers qa; do
+  uv run --extra models python -m models.text_encoder \
+    --data outputs/datasets/2015_2025_history_v1 \
+    --representation "$representation" \
+    --output outputs/embeddings/2015_2025_history_v1
 done
 ```
 
-See [the expanded results](../reports/player_history.md#expanded-language-method-comparison)
-for validation metrics and limitations. Fine-tuning, forward-looking text
-selection, and architecture/window searches remain out of scope.
+Do not rebuild over existing directories. If rebuilding inputs, use fresh names
+and override `--data` / `--embeddings` in training. The builder checks that every
+preserved event still exists; a changed collection requires review rather than
+silently dropping saved split assignments. Omitting `--preserve-splits` creates
+a different random experiment. Use training-time year selection on the full
+snapshot to narrow the study without rebuilding or changing splits.
 
-## Tournament scheduling screen
+The builder excludes unapproved/flagged formats, requires complete target and
+current-round history, and keeps the lowest interview ID per player/event/round.
+The split is approximately 80/10/10 by event count. The expanded snapshot preserves
+all old event assignments and adds the new events; it is not a new untouched test.
 
-`tournament_filter` selects `all` (the backward-compatible default) or `screened`. All means every already-eligible event in the selected snapshot; it does not restore excluded scoring formats, add missing interviews, or expand the year range. Screened removes every event marked `exclude=yes` in the CSV configured by `tournament_exclusions`. The same mask applies before training, validation selection, prediction, and label export, including the post-round classification restriction and frozen embedding positions.
+The source policy includes only eligible complete full-field regulation rounds.
+Unknown course/format/date evidence stays excluded or pending. The 2018 HSBC
+local-date correction is retained. Provider-final metadata does not constitute
+an exhaustive weather or interview-timing audit. The enriched snapshot's manifest
+and cache hashes bind data to history features and embeddings.
 
-The supplied [policy CSV](../data/decisions/pga_tournament_exclusions.csv) contains 325 events from 2015–2025, with 95 flagged. Its [methodology](../data/decisions/pga_tournament_exclusions_methodology.md) describes an AI-assisted heuristic screen for schedule/date-mapping exceptions; ordinary same-day weather delays were not exclusion conditions. A `no` means no confirmed exception was identified, not independently verified interview timing. Do not reinterpret this CSV as manual validation or as evidence that every excluded interview was mislabeled.
+## Historical reproduction
 
-The existing snapshot, split mapping, historical features, reference-pool exclusions, and embedding cache remain immutable. Removing an interview event does not invalidate its completed historical scoring records; the history block stays fixed for this experiment. No previously held-out scores are introduced into training history. Screening fails on malformed flags, duplicate IDs, wrong event identities, or incomplete snapshot coverage rather than silently guessing a match. Policy-only events outside the selected snapshot never create examples.
+[Archived configs](configs/archive/README.md) retain the exact original recipe
+contents and paths for the 2015–2020 and expanded published runs. See
+[HISTORICAL.md](HISTORICAL.md) for their full commands. The active `--end-year 2020`
+option creates a new comparison on the selected expanded-snapshot rows; use the
+archived config and exact frozen inputs when reproducing a historical result.
+Some old baseline recipes evaluate the previously explored test split. The
+active recipes all set `development_only=true`.
 
-Both mode and CSV path can be overridden from the command line. For example, run the same historical-statistics model under each condition:
+## Audit, code map, and tests
 
 ```bash
-uv run --extra models python -m models.train \
-  --config models/configs/screening_regression_extended.json \
-  --tournament-filter all \
-  --output outputs/runs/screening_regression_extended_all_v1
+uv run --extra models python -m models.audit \
+  --data outputs/datasets/2015_2025_history_v1 --output outputs/audits/2015_2025
 
-uv run --extra models python -m models.train \
-  --config models/configs/screening_regression_extended.json \
-  --tournament-filter screened \
-  --tournament-exclusions data/decisions/pga_tournament_exclusions.csv \
-  --output outputs/runs/screening_regression_extended_screened_v1
+uv run --locked --extra models --extra dev pytest -q
 ```
 
-The eight `screening_{regression|classification}_{current|extended|current_text|extended_text}.json` configs reuse the previous frozen inputs and grids and default to `screened`, `development_only=true`. Use each under both modes for the full 16-run comparison. Choose fresh output names for reruns; existing runs are never overwritten. The common data-preparation path also applies screening to attention and language-method runs; the expanded NLP screening results are in [player_history.md](../reports/player_history.md#expanded-language-methods-with-tournament-screening).
+The audit creates a blind timing/parser worksheet and heuristic flags; it does
+not correct labels. Known schedule-based interview-round errors remain. Validation
+is reused for model selection, so these experiments do not establish final
+independent generalization. See [the report index](../reports/README.md).
 
-Each CLI run writes `tournament_screening.csv` with per-event identities, original split, pre/post counts, supplied flag, and actual selection; when a policy is supplied it also copies the original CSV bytes to `tournament_exclusions.csv`. Config/metadata record the mode, policy hash, artifact hashes, and retention counts before task/development restrictions. Hash changes during fitting prevent publication of predictions and metrics. [The screening report](../reports/tournament_screening.md) separates inventory coverage, modeling retention, and model results; absolute metrics across different cohorts do not establish a benefit from screening.
+| Module | Responsibility |
+|---|---|
+| `dataset.py` | Targets, saved splits, snapshot validation, shared task preparation |
+| `years.py` | Prediction-year validation, masking, output labels, selection audit |
+| `history_sources.py`, `history_policy.py`, `history.py` | Scoring corpus, source policy, past-only features |
+| `screening.py` | Tournament policy, selection, provenance audit |
+| `features.py`, `text_encoder.py` | Training-fitted features and frozen embedding caches |
+| `train.py`, `linear.py` | Config/CLI resolution and linear fitting |
+| `attention.py`, `training.py` | Frozen-segment neural models and training |
+| `evaluate.py`, `blend.py`, `audit.py` | Metrics, fusion, and data-quality review |

@@ -1,5 +1,7 @@
 # Historical player statistics: development comparison
 
+For the expanded 2015–2025 cohort and 2013–2025 scoring-history reruns, see [history_2025.md](history_2025.md). The results below preserve the earlier experiment.
+
 Completed 2026-12-02 on `feature/player-history`, based on `feature/golf-models` at `88498fa`. Implementation and artifact revision: `8feb2292f87cd088560216716495ca5d4ee2d407`.
 
 Adding prior-tournament scoring history reduced validation regression MAE from **2.2373 to 2.1701 strokes** (0.0672 strokes, 3.0%) on the same 589 interviews. Both pre-tournament and post-round MAE improved. Classification macro-F1 and ROC-AUC decreased slightly. The initial fixed answer-embedding comparison did not improve either statistical baseline on the principal metrics. The expanded language-method comparison below finds small, mixed incremental effects from TF-IDF and frozen MiniLM features, and no advantage from learned attention over mean pooling. These are validation-selected development results; they do not establish final generalization or prove language has no predictive information.
@@ -122,8 +124,8 @@ All paths are relative to this worktree. Data, embeddings, and fitted runs are l
 | Final enriched snapshot | `outputs/datasets/2015_2020_history_v2` |
 | Frozen answer cache | `outputs/embeddings/2015_2020_history_v2` |
 | Initial history run directories (8) | `outputs/runs/history_{regression|classification}_{current|extended|current_text|extended_text}_v2` |
-| Initial history configs (8) | `models/configs/history_{task}_{variant}.json` |
-| Expanded language/attention configs (12) | `models/configs/history_language_*.json` and `models/configs/history_attention_*.json` |
+| Initial history configs (8) | `models/configs/archive/2015_2020/history_{task}_{variant}.json` |
+| Expanded language/attention configs (12) | `models/configs/archive/2015_2020/history_language_*.json` and `models/configs/archive/2015_2020/history_attention_*.json` |
 | Expanded language/attention runs (12) | `outputs/runs/history_language_{task}_{current|extended}_v1` and `outputs/runs/history_attention_{task}_{answers|qa}_{current|extended}_v1` |
 
 Each run stores config/input hashes, library versions, validation tuning trials, predictions, metrics, and fitted transforms/models. Corpus and snapshot manifests include raw source hashes, the policy hash, parent hashes, the code revision, and the temporal/reference policies. The v2 snapshot adds a per-example audit (cutoff, round count, nullable latest completion date), covering all 6,795 examples, plus 1,372,517 per-source-round provenance rows.
@@ -164,7 +166,7 @@ The available source inputs were copied into `outputs/source_inputs/`; the paren
 for task in regression classification; do
   for variant in current extended current_text extended_text; do
     .venv/bin/python -m models.train \
-      --config "models/configs/history_${task}_${variant}.json"
+      --config "models/configs/archive/2015_2020/history_${task}_${variant}.json"
   done
 done
 ```
@@ -471,8 +473,8 @@ Each includes the config, policy copy and hash, event-selection audit,
 validation predictions, and metrics. Reproduce the screened runs with:
 
 ```bash
-for config in models/configs/history_language_*.json \
-              models/configs/history_attention_*.json; do
+for config in models/configs/archive/2015_2020/history_language_*.json \
+              models/configs/archive/2015_2020/history_attention_*.json; do
   name=$(basename "$config" .json)
   uv run --extra models python -m models.train \
     --config "$config" \

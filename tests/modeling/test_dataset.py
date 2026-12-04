@@ -49,6 +49,37 @@ def test_event_split_is_fixed_grouped_and_random():
     assert splits.split.value_counts().to_dict()=={'train':16,'test':2,'validation':2}
 
 
+def test_expanding_years_preserves_old_splits_and_randomizes_only_added_events():
+    old = pd.DataFrame({'event_key': [f'2015:event_{i}' for i in range(20)]})
+    _, previous = assign_splits(old)
+    added = pd.DataFrame({'event_key': [f'2025:event_{i}' for i in range(10)]})
+    data = pd.concat([old, added, added], ignore_index=True)
+    expanded, mapping = assign_splits(data, existing_splits=previous)
+    actual = mapping.set_index('event_key').split
+    assert actual.loc[previous.event_key].tolist() == previous.split.tolist()
+    assert actual.loc[added.event_key].value_counts().to_dict() == {'train': 8, 'test': 1, 'validation': 1}
+    assert expanded.groupby('event_key').split.nunique().eq(1).all()
+    _, shuffled = assign_splits(data.sample(frac=1, random_state=4), existing_splits=previous)
+    pd.testing.assert_frame_equal(mapping, shuffled)
+
+
+def test_expansion_with_one_new_event_keeps_existing_holdouts():
+    old = pd.DataFrame({'event_key': ['a', 'b', 'c'], 'split': ['train', 'validation', 'test']})
+    _, mapping = assign_splits(pd.DataFrame({'event_key': ['a', 'b', 'c', 'd']}), existing_splits=old)
+    assert mapping.set_index('event_key').split.to_dict() == {'a': 'train', 'b': 'validation', 'c': 'test', 'd': 'train'}
+
+
+@pytest.mark.parametrize('problem', ['duplicate', 'unknown_split', 'missing_event', 'blank_event'])
+def test_expansion_rejects_invalid_or_lost_preserved_event_assignments(problem):
+    old = pd.DataFrame({'event_key': ['a', 'b', 'c'], 'split': ['train', 'validation', 'test']})
+    if problem == 'duplicate': old = pd.concat([old, old.iloc[:1]])
+    if problem == 'unknown_split': old.loc[0, 'split'] = 'testing'
+    if problem == 'missing_event': old.loc[0, 'event_key'] = 'lost'
+    if problem == 'blank_event': old.loc[0, 'event_key'] = ''
+    with pytest.raises(ValueError, match='[Pp]reserved'):
+        assign_splits(pd.DataFrame({'event_key': ['a', 'b', 'c', 'd']}), existing_splits=old)
+
+
 def test_improvement_direction_and_ties():
     assert improvement_labels([-4,-4,2,1],[0,-5,1,1]).tolist()==[0,1,1,0]
     assert improvement_labels([1],[1-1e-12]).tolist()==[0]

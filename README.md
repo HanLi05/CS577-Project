@@ -4,9 +4,45 @@ This repository implements **data preparation and prediction experiments** for t
 [proposal.md](proposal.md): testing whether pre-tournament and post-round
 interview language helps predict a golfer's next-round performance beyond scoring statistics.
 
-For model setup, frozen datasets, training, and evaluation, see [models/README.md](models/README.md). Results are summarized in [reports/experiment_summary.md](reports/experiment_summary.md).
-For a map of the active experiments, run commands, and result locations, see
-[reports/README.md](reports/README.md).
+Modeling defaults to **all prediction years from 2015 through 2025**, with
+**2013–2025 scoring history**. The full cohort contains 11,874 examples across
+300 events. Select any individual years or an inclusive range using the same
+configs. Results remain validation-only development comparisons.
+
+## Modeling quick start
+
+Run from the repository root with Python 3.12:
+
+```bash
+uv sync --python 3.12 --extra models --extra dev --locked
+
+# Default: every year from 2015 through 2025.
+uv run --extra models python -m models.train --config models/configs/regression.json
+
+# Any selection, including nonconsecutive years.
+uv run --extra models python -m models.train --config models/configs/regression.json \
+  --years 2015 2018 2022 2025
+
+# An inclusive range.
+uv run --extra models python -m models.train --config models/configs/classification.json \
+  --start-year 2017 --end-year 2023
+```
+
+These commands require the prepared snapshot and embedding caches. On a fresh
+checkout, follow [model setup and data preparation](models/README.md) first.
+Year selection filters training and validation examples together; it preserves
+saved event splits and earlier scoring history. Use either `--years` or the
+range options. Defaults are 2015 and 2025 for omitted range endpoints.
+
+| Start here | Contents |
+|---|---|
+| [Modeling guide](models/README.md) | Preparation, years, models, screening, output paths and tests |
+| [Active configs](models/configs/README.md) | Seven shared recipes, all defaulting to 2015–2025 |
+| [Latest results](reports/history_2025.md) | Expanded study and its limitations |
+| [Experiment index](reports/README.md) | Current and historical reports |
+| [Historical reproduction](models/HISTORICAL.md) | Archived recipes and frozen experiment paths |
+
+The collection workflow below produces the source interviews and scores.
 
 ## Current pipeline
 

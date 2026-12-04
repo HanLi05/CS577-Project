@@ -60,15 +60,30 @@ def build_examples(interviews, scores):
         exclusions, columns=['interview_id', 'reason'])
 
 
-def assign_splits(data, seed=42):
-    """Approximately 80/10/10 of tournament-years, not rows; no chronological split."""
+def assign_splits(data, seed=42, existing_splits=None):
+    """Random event groups; optionally preserve old assignments and split only additions."""
     events = np.array(sorted(data.event_key.unique()))
     if len(events) < 3:
         raise ValueError('At least three events are needed for train/validation/test')
+    mapping = {}
+    if existing_splits is not None:
+        required = {'event_key', 'split'}
+        if not required.issubset(existing_splits):
+            raise ValueError('Preserved splits require event_key and split columns')
+        if (existing_splits.event_key.isna().any() or existing_splits.event_key.eq('').any()
+                or existing_splits.event_key.duplicated().any()
+                or not existing_splits.split.isin(['train', 'validation', 'test']).all()):
+            raise ValueError('Preserved splits contain invalid or duplicate event assignments')
+        mapping = dict(zip(existing_splits.event_key, existing_splits.split))
+        if set(mapping) - set(events):
+            raise ValueError('Preserved split events are absent from the expanded cohort')
+        events = np.array([event for event in events if event not in mapping])
     np.random.default_rng(seed).shuffle(events)
-    held_out = max(1, round(.1 * len(events)))
-    mapping = {event: ('test' if i < held_out else 'validation' if i < 2 * held_out else 'train')
-               for i, event in enumerate(events)}
+    held_out = round(.1 * len(events)) if existing_splits is not None else max(1, round(.1 * len(events)))
+    mapping.update({event: ('test' if i < held_out else 'validation' if i < 2 * held_out else 'train')
+                    for i, event in enumerate(events)})
+    if set(mapping.values()) != {'train', 'validation', 'test'}:
+        raise ValueError('Preserved and added splits must contain train, validation and test events')
     result = data.copy()
     result['split'] = result.event_key.map(mapping)
     splits = pd.DataFrame([dict(event_key=e, split=s) for e, s in sorted(mapping.items())])
@@ -102,6 +117,7 @@ def load_snapshot(directory):
 
 def prepare_task_data(config):
     from .screening import tournament_mask, screening_mode
+    from .years import year_mask
     if not isinstance(config.get('development_only', False), bool):
         raise ValueError('development_only must be a boolean')
     screening_mode(config)
@@ -109,7 +125,7 @@ def prepare_task_data(config):
     task, outcome = config['task'], config.get('outcome', 'next')
     keep = (full.stage.eq('post').to_numpy() if task == 'classification' or outcome != 'next'
             else np.ones(len(full), dtype=bool))
-    keep = keep & tournament_mask(config, full)
+    keep = keep & year_mask(config, full) & tournament_mask(config, full)
     if config.get('development_only', False):
         keep = keep & full.split.isin(['train', 'validation']).to_numpy()
     data, text = full.loc[keep].reset_index(drop=True), text.loc[keep].reset_index(drop=True)
@@ -142,8 +158,10 @@ def main():
     parser.add_argument('--scores', default='data/processed/scores.parquet')
     parser.add_argument('--eligibility', default='data/decisions/pga_events.csv')
     parser.add_argument('--start-year', type=int, default=2015)
-    parser.add_argument('--end-year', type=int, default=2020)
+    parser.add_argument('--end-year', type=int, default=2025)
     parser.add_argument('--seed', type=int, default=42)
+    parser.add_argument('--preserve-splits', type=Path,
+                        help='Keep these saved event assignments; randomize only newly added events')
     parser.add_argument('--output', required=True)
     args = parser.parse_args()
     output = Path(args.output)
@@ -160,7 +178,9 @@ def main():
     interviews = interviews.loc[interviews.event_key.isin(allowed)].copy()
     scores = scores.loc[scores.event_key.isin(allowed)].copy()
     data, exclusions = build_examples(interviews, scores)
-    data, splits = assign_splits(data, args.seed)
+    previous = (pd.read_csv(args.preserve_splits, dtype=str, keep_default_na=False)
+                if args.preserve_splits else None)
+    data, splits = assign_splits(data, args.seed, existing_splits=previous)
     output.mkdir(parents=True)
     data.to_parquet(output / 'prediction_dataset.parquet', index=False)
     interviews.to_parquet(output / 'interviews.parquet', index=False)
@@ -171,6 +191,10 @@ def main():
                     events=data.event_key.nunique(), split_policy='random event-grouped 80/10/10',
                     inputs={str(p): sha256(p) for p in [args.interviews, args.scores, args.eligibility]},
                     timing='Inherited schedule-based assignments; not independently verified')
+    if args.preserve_splits:
+        manifest.update(split_policy='preserved existing events; new events random grouped 80/10/10',
+                        preserved_split_events=len(previous))
+        manifest['inputs'][str(args.preserve_splits)] = sha256(args.preserve_splits)
     (output / 'manifest.json').write_text(json.dumps(manifest, indent=2))
     print(json.dumps(manifest, indent=2))
 

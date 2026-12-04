@@ -1,5 +1,7 @@
 # Separate-model blending and Q&A attention
 
+For the expanded 2015–2025 cohort and 2013–2025 scoring-history reruns, see [history_2025.md](history_2025.md). The results below preserve the earlier experiment.
+
 Fixed 2015–2020 inputs and random event-grouped splits. All weights, thresholds and epochs are chosen using validation data. Neural results average all three fixed seeds.
 
 ## Binary improvement classification

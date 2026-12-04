@@ -1,5 +1,7 @@
 # Golf interview prediction: experiment summary
 
+For the expanded 2015–2025 cohort and 2013–2025 scoring-history reruns, see [history_2025.md](history_2025.md). The results below preserve the earlier experiment.
+
 These are historical exploratory results, preserved during consolidation, from
 before the player-history study. The dataset and saved random event-grouped
 80/10/10 splits were not changed. Results are not an independent final

@@ -27,6 +27,23 @@ def test_blending_does_not_force_uninformative_text():
     assert weight==0 and threshold is not None
 
 
+def test_negative_control_shuffles_paired_language_only_within_training_rows():
+    from models.train import shuffle_training_language
+    text = pd.DataFrame({'segments': [[{'answer': f'row {i}'}] for i in range(10)]})
+    vectors = {'answers': np.arange(10).reshape(-1, 1), 'qa': np.arange(10).reshape(-1, 1) + 100}
+    train = np.array([True] * 6 + [False] * 4)
+    changed, embeddings = shuffle_training_language(text, vectors, train, seed=42)
+    ids = np.array([int(s[0]['answer'].split()[-1]) for s in changed.segments])
+    assert sorted(ids[:6]) == list(range(6)) and ids[:6].tolist() != list(range(6))
+    assert ids[6:].tolist() == [6, 7, 8, 9]
+    np.testing.assert_array_equal(embeddings['answers'][:, 0], ids)
+    np.testing.assert_array_equal(embeddings['qa'][:, 0], ids + 100)
+    assert text.iloc[0].segments == [{'answer': 'row 0'}]
+    np.testing.assert_array_equal(vectors['answers'][:, 0], np.arange(10))
+    again, _ = shuffle_training_language(text, vectors, train, seed=42)
+    pd.testing.assert_frame_equal(changed, again)
+
+
 def test_ridge_hyperparameter_selection_does_not_use_test_labels():
     x=np.arange(12,dtype=float).reshape(-1,1);y=2*x.ravel()+1
     train=np.arange(12)<6;val=(np.arange(12)>=6)&(np.arange(12)<9)

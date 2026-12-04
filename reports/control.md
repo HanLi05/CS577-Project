@@ -1,5 +1,7 @@
 # Current-round text positive control
 
+For the expanded 2015–2025 cohort and 2013–2025 scoring-history reruns, see [history_2025.md](history_2025.md). The results below preserve the earlier experiment.
+
 Predict the currently assigned completed round, not the future round; diagnostic positive control only.
 Post-round 1–3 subset of the existing prediction cohort; same event split. Known timing errors are deliberately not silently corrected.
 

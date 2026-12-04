@@ -1,0 +1,15 @@
+{
+  "data": "outputs/datasets/2015_2020",
+  "embeddings": "outputs/embeddings/2015_2020",
+  "kind": "linear",
+  "task": "regression",
+  "outcome": "next",
+  "models": [
+    "statistics",
+    "bert_answers",
+    "bert_answers_scaled",
+    "combined_bert_answers",
+    "combined_bert_answers_scaled"
+  ],
+  "output": "outputs/runs/regression"
+}
