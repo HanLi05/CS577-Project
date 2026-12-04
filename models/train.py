@@ -5,7 +5,7 @@ import json
 import importlib.metadata
 import numpy as np
 from .dataset import prepare_task_data as prepare_data, sha256
-from .features import load_embeddings, build_features
+from .features import load_embeddings, build_features, split_model_name
 from .linear import improvement_labels, fit_model
 from .evaluate import write_run
 from .screening import freeze_screening, record_screening
@@ -78,6 +78,22 @@ def apply_language_shuffle(config, data, text, embeddings, train):
             {name: values[order] for name, values in embeddings.items()}, summary)
 
 
+def segment_subsets(config, text, train):
+    """Forward-looking masks for '@subset' model names; None when no subset is requested."""
+    subsets = sorted({split_model_name(name)[1] for name in config['models']} - {None})
+    if not subsets:
+        return None, None
+    from .forward import load_lexicon, tag_interviews, subset_masks, coverage, DEFAULT_LEXICON
+    lexicon = load_lexicon(config.get('forward_lexicon', DEFAULT_LEXICON))
+    tags = tag_interviews(text, lexicon)
+    seed = int(config.get('subset_seed', 42))
+    masks = {subset: subset_masks(tags, subset, seed) for subset in subsets}
+    summary = dict(lexicon=lexicon['version'], lexicon_path=lexicon['path'], lexicon_sha256=lexicon['sha256'],
+                   subset_seed=seed, training_coverage=coverage(tags, masks, train))
+    print(f"Segment subsets {subsets} using {lexicon['version']}", flush=True)
+    return masks, summary
+
+
 def train_linear(config, output):
     config = freeze_screening(config)
     full, data, text, keep, y = prepare_data(config)
@@ -89,11 +105,17 @@ def train_linear(config, output):
         if any('bert_' + representation in name for name in names):
             cache, _ = load_embeddings(config['embeddings'], representation, full, config['data'])
             embeddings[representation] = cache['mean_vectors'][keep]
+            if any(split_model_name(name)[1] and 'bert_' + representation in name for name in names):
+                from .forward import segment_vector_rows
+                embeddings[representation + '_segments'] = segment_vector_rows(cache, keep)
+    # Shuffle controls move text and segment vectors together; tags are computed afterwards.
     text, embeddings, shuffle = apply_language_shuffle(config, data, text, embeddings, train)
     if shuffle:
         print(f'Language shuffle: {shuffle}', flush=True)
+    segment_masks, segments = segment_subsets(config, text, train)
     features, transforms = build_features(data, text, train, names, embeddings,
-        statistics_feature_set=config.get('statistics_feature_set', 'current'))
+        statistics_feature_set=config.get('statistics_feature_set', 'current'),
+        segment_masks=segment_masks)
     pred = data[['interview_id', 'event_key', 'stage', 'split']].copy()
     pred['label'] = y
     models, thresholds, tuning = {}, {}, {}
@@ -117,6 +139,7 @@ def train_linear(config, output):
             thresholds[name] = threshold
         print(f'Fitted {name}', flush=True)
     metadata = dict(config=config, thresholds=thresholds, tuning=tuning, language_shuffle=shuffle,
+                    segment_subsets=segments,
                     class_balance={s: dict(n=int((data.split == s).sum()), improved=int(y[data.split == s].sum()))
                                    for s in ['train', 'validation', 'test'] if s in set(data.split)}
                                  if config['task'] == 'classification' else None)
@@ -204,8 +227,14 @@ def main():
     output = Path(config['output'])
     if output.exists():
         raise ValueError('Use a new run directory; existing results are never overwritten')
-    # Fail for missing data/caches before reserving a run directory.
+    # Fail for missing data/caches/lexicons before reserving a run directory.
     full, _, _, keep, _ = prepare_data(config)
+    if config.get('kind', 'linear') != 'attention' and any(split_model_name(n)[1] for n in config['models']):
+        from .forward import load_lexicon, subset_names, DEFAULT_LEXICON
+        load_lexicon(config.get('forward_lexicon', DEFAULT_LEXICON))
+        unknown = {split_model_name(n)[1] for n in config['models']} - set(subset_names()) - {None}
+        if unknown:
+            raise ValueError(f'Unknown segment subsets: {sorted(unknown)}')
     representations = ([config.get('representation', 'answers')] if config.get('kind') == 'attention' else
                        [r for r in ['answers', 'qa'] if any('bert_' + r in n for n in config['models'])])
     for representation in representations:

@@ -127,6 +127,15 @@ def write_run(output, predictions, task, metadata, fitted):
     if development:
         lines += ['', 'Development-only run: test rows were excluded before feature fitting, predictions and label export. Validation metrics reflect hyperparameter selection; they are not an independent final evaluation.']
     lines += ['', f"Tournament filter: {config.get('tournament_filter', 'all')}."]
+    segments = metadata.get('segment_subsets')
+    if segments:
+        cover = segments['training_coverage']
+        lines += ['', f"**Segment subsets ({segments['lexicon']}, sha256 {segments['lexicon_sha256'][:12]}):** "
+                  "models named `name@subset` use only the retained usable segments; empty subsets are kept "
+                  "with a `subset_empty` indicator. Training coverage: "
+                  f"{cover['segments']} segments in {cover['interviews']} interviews; " +
+                  '; '.join(f"{name} keeps {v['segments_kept']} segments, {v['empty_interviews']} empty interviews"
+                            for name, v in cover['subsets'].items()) + '.']
     shuffle = metadata.get('language_shuffle')
     if shuffle:
         lines += ['', f"**Language shuffle control ({shuffle['scope']}, seed {shuffle['seed']}):** "
