@@ -1,6 +1,6 @@
 # Active configs
 
-All nine recipes use the expanded snapshot, **2015–2025** by default, and
+All eleven recipes use the expanded snapshot, **2015–2025** by default, and
 validation-only evaluation. See [training and year selection](../README.md#train-and-select-years)
 for commands and [experiment options](../README.md#experiment-options) for overrides.
 
@@ -12,6 +12,8 @@ for commands and [experiment options](../README.md#experiment-options) for overr
 | [attention_classification.json](attention_classification.json) | Mean pooling vs. learned attention, classification |
 | [forward_regression.json](forward_regression.json) | Experiment 6: full vs. forward-looking, non-forward, length-matched random and category-ablated segments (Ridge) |
 | [forward_classification.json](forward_classification.json) | The same segment comparison for improvement classification (logistic) |
+| [finetune_regression.json](finetune_regression.json) | Experiment 5: frozen vs. top-2-layer fine-tuned MiniLM, mean-pool head, regression |
+| [finetune_classification.json](finetune_classification.json) | The same comparison for improvement classification |
 | [control_relative.json](control_relative.json) | Completed-round field-relative diagnostic |
 | [control_strokes.json](control_strokes.json) | Completed-round raw-stroke diagnostic |
 | [control_shuffled.json](control_shuffled.json) | Shuffled-training-text negative control |

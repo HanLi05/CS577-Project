@@ -1,7 +1,7 @@
 # Modeling guide
 
 Run commands from the repository root after [installing the environment](../README.md#setup-and-first-run).
-The nine [active configs](configs/README.md) default to **2015–2025**, the expanded
+The eleven [active configs](configs/README.md) default to **2015–2025**, the expanded
 snapshot, and validation-only evaluation. [Results](../reports/README.md) and
 [historical reproduction](HISTORICAL.md) are documented separately.
 
@@ -76,7 +76,7 @@ excluded from active fits, predictions, and exported outcome labels.
 |---|---|
 | `--statistics-feature-set` | `current`, `history`, `current_history` (predictive recipe default) |
 | `--tournament-filter` | `all` (default), `screened` |
-| `--representation` | `answers` (default), `qa`; attention recipes only |
+| `--representation` | `answers` (default), `qa`; attention and fine-tuning recipes only |
 | `--output` | Fresh run directory; otherwise derived from the selected options |
 | `--data`, `--embeddings` | Override snapshot and matching cache directories |
 | `--tournament-exclusions` | Override the supplied tournament-policy CSV |
@@ -160,6 +160,30 @@ The sample contains training-split segments only. Fill each category column in
 the lexicon only against this sample, never against model metrics, and save
 revisions as a new version file.
 
+### Fine-tuned encoder (proposal experiment 5)
+
+`finetune_regression.json` and `finetune_classification.json` (`kind: "finetune"`)
+train MiniLM end to end with the mean-pooling head and the same statistics
+features. `train_layers` lists the conditions to compare: `0` (frozen, head only)
+and `2` (top two of six transformer layers fine-tuned). Every condition uses the
+same inputs: the first 16 usable segments per interview, each truncated to 128
+tokens, encoded with MiniLM's own mean pooling and normalization. They also share
+the same seeds (42–44), optimizer (encoder 2e-5, head 3e-4, AdamW, warmup) and
+validation early stopping. Only encoder gradients differ.
+
+```bash
+uv run --extra models python -m models.train --config models/configs/finetune_regression.json
+uv run --extra models python -m models.train --config models/configs/finetune_classification.json
+```
+
+A CUDA GPU is strongly recommended. One fine-tuning epoch takes about 36 s on an
+RTX 3070, and the regression recipe takes roughly 30–45 minutes. Runs record
+device, wall time, best epochs, trainable parameter counts and truncation
+coverage. Checkpoints (`<condition>_<seed>.pt`) store only trainable parameters.
+Language shuffles are rejected for these recipes. Because inputs are truncated,
+compare fine-tuned runs with their own `frozen` condition, not with cached-vector
+`mean_pool` runs.
+
 ### Historical player statistics
 
 History includes last-8 and last-50 mean field-relative scores, sample standard
@@ -221,6 +245,7 @@ across year selections also reflect different evaluation populations.
 | `screening.py` | Tournament selection and provenance audit |
 | `features.py`, `text_encoder.py` | Training-fitted features and frozen embeddings |
 | `forward.py` | Forward-looking segment tags, subsets, blind manual check |
+| `finetune.py` | Frozen vs. fine-tuned MiniLM with the mean-pooling head |
 | `device.py` | CPU/CUDA selection for neural training and encoding |
 | `train.py`, `linear.py` | CLI/config resolution and linear fitting |
 | `attention.py`, `training.py` | Neural models and shared training loop |

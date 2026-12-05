@@ -65,7 +65,7 @@ runs, manual decisions, and troubleshooting.
 src/golf_matching/    Interview collection, parsing, matching, and CLI
 scripts/             Player-approval helper
 models/              Prediction preparation, features, training, and evaluation
-  configs/           Nine active recipes; archive/ preserves published recipes
+  configs/           Eleven active recipes; archive/ preserves published recipes
 data/decisions/      Versioned event policies, approvals, and saved split map
 reports/             Experiment index and measured results
 docs/                Collection reference and historical implementation notes
