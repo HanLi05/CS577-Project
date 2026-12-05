@@ -226,3 +226,47 @@ def test_run_ablation_has_matched_masks_and_unchanged_inputs(saved_run):
     assert predictions.loc[~predictions.eligible, 'removed_index'].isna().all()
     for old, new in zip(before, run.vectors):
         np.testing.assert_array_equal(old, new)
+
+
+def test_cli_exports_auditable_results_and_preserves_inputs(saved_run, tmp_path, monkeypatch):
+    import sys
+    from models.ablation import main
+    original = {str(p): sha256(p) for p in saved_run.parent.rglob('*') if p.is_file()}
+    output = tmp_path / 'analysis'
+    monkeypatch.setattr(sys, 'argv', ['ablation', '--run', str(saved_run), '--output', str(output)])
+    main()
+    expected = {'manifest.json', 'segments.csv', 'predictions.csv', 'effects.csv', 'summary.json',
+                'cases.csv', 'case_deletions.csv', 'REPORT.md', 'cases.md', 'verification.csv'}
+    assert expected == {p.name for p in output.iterdir()}
+    manifest = json.loads((output / 'manifest.json').read_text())
+    assert manifest['settings']['seeds'] == [42, 43, 44]
+    assert manifest['settings']['random_draws'] == 20
+    assert manifest['settings']['bootstrap_draws'] == 2000
+    assert manifest['max_reproduction_error'] <= 1e-5
+    for name, digest in manifest['output_hashes'].items():
+        assert sha256(output / name) == digest
+    for path, digest in original.items():
+        assert sha256(Path(path)) == digest
+    for name in ['predictions.csv', 'effects.csv', 'segments.csv', 'cases.csv', 'case_deletions.csv']:
+        assert 'HELDOUT_SENTINEL' not in (output / name).read_text()
+    predictions = pd.read_csv(output / 'predictions.csv')
+    assert len(predictions) == 12 * 6 * 43
+    cases = pd.read_csv(output / 'cases.csv')
+    deletions = pd.read_csv(output / 'case_deletions.csv')
+    assert set(deletions.interview_id) == set(cases.interview_id)
+    assert len(deletions) == len(cases) * 3 * 6
+    with pytest.raises(FileExistsError):
+        main()
+
+
+def test_cli_reproduction_failure_creates_no_output(saved_run, tmp_path, monkeypatch):
+    import sys
+    from models.ablation import main
+    saved = pd.read_csv(saved_run / 'predictions.csv')
+    saved['attention_42__prediction'] += .02
+    saved.to_csv(saved_run / 'predictions.csv', index=False)
+    output = tmp_path / 'analysis'
+    monkeypatch.setattr(sys, 'argv', ['ablation', '--run', str(saved_run), '--output', str(output)])
+    with pytest.raises(ValueError, match='reproduc'):
+        main()
+    assert not output.exists()

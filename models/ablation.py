@@ -5,6 +5,9 @@ import json
 import pickle
 import hashlib
 from numbers import Integral
+import argparse
+import importlib.metadata
+import subprocess
 
 import numpy as np
 import pandas as pd
@@ -228,3 +231,80 @@ def run_ablation(run: AnalysisRun, lexicon_path: Path, draws: int = 20,
     predictions = pd.DataFrame(prediction_records)
     predictions['removed_index'] = predictions.removed_index.astype('Int64')
     return pd.DataFrame(segment_records), predictions
+
+
+def _case_deletions(run, cases, segments, effects):
+    selected = set(cases.interview_id)
+    requests = [(i, j) for i, iid in enumerate(run.data.interview_id) if iid in selected
+                for j in range(len(run.vectors[i])) if len(run.vectors[i]) > 1]
+    full = effects[effects.condition.eq('full')].set_index(['interview_id', 'seed', 'model'])
+    weights = segments.set_index(['interview_id', 'seed', 'segment_index']).weight
+    records = []
+    for name in run.models:
+        model, seed = name.rsplit('_', 1)
+        seed = int(seed)
+        values, _ = _predict_requests(run, name, requests)
+        for (i, removed), value in zip(requests, values):
+            row = run.data.iloc[i]
+            baseline = float(full.loc[(row.interview_id, seed, model), 'prediction'])
+            records.append(dict(interview_id=row.interview_id, event_key=row.event_key, stage=row.stage,
+                seed=seed, model=model, removed_index=removed,
+                weight=float(weights.loc[row.interview_id, seed, removed]), label=float(row.target),
+                full_prediction=baseline, prediction=float(value), signed_change=float(value-baseline),
+                absolute_change=float(abs(value-baseline)),
+                error_change=float(abs(row.target-value)-abs(row.target-baseline))))
+    return pd.DataFrame(records, columns=['interview_id', 'event_key', 'stage', 'seed', 'model',
+        'removed_index', 'weight', 'label', 'full_prediction', 'prediction', 'signed_change',
+        'absolute_change', 'error_change'])
+
+
+def main() -> None:
+    from .ablation_report import effect_rows, summarize, select_cases, write_report
+    from .forward import DEFAULT_LEXICON
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--run', type=Path, required=True, help='Trusted local regression run directory')
+    parser.add_argument('--output', type=Path, required=True, help='Fresh analysis directory')
+    parser.add_argument('--lexicon', type=Path, default=Path(DEFAULT_LEXICON))
+    args = parser.parse_args()
+    if args.output.exists():
+        raise FileExistsError('Use a fresh analysis directory; existing outputs are never overwritten')
+    torch.set_num_threads(4)
+    run = load_run(args.run)
+    lexicon = load_lexicon(args.lexicon)
+    run.hashes[str(args.lexicon.resolve())] = lexicon['sha256']
+    verification = verify_full(run)
+    print(f'Verified {len(run.models)} models on {len(run.data)} validation interviews; '
+          f'max difference {verification.absolute_difference.max():.3g}', flush=True)
+    args.output.mkdir(parents=True, exist_ok=False)
+    segments, predictions = run_ablation(run, args.lexicon)
+    effects = effect_rows(predictions)
+    summary = summarize(effects)
+    cases = select_cases(effects)
+    case_deletions = _case_deletions(run, cases, segments, effects)
+    for name, frame in dict(verification=verification, segments=segments, predictions=predictions,
+                            effects=effects, cases=cases, case_deletions=case_deletions).items():
+        frame.to_csv(args.output / f'{name}.csv', index=False)
+    (args.output / 'summary.json').write_text(json.dumps(summary, indent=2, allow_nan=False) + '\n')
+    write_report(args.output, segments, effects, summary, cases, case_deletions)
+    for path, digest in run.hashes.items():
+        if sha256(Path(path)) != digest:
+            raise ValueError(f'Source artifact changed during analysis: {path}')
+    repo = Path(__file__).resolve().parents[1]
+    revision = subprocess.check_output(['git', '-C', str(repo), 'rev-parse', 'HEAD'], text=True).strip()
+    manifest = dict(source_run=str(args.run.resolve()), git_revision=revision,
+        code_hashes={str(path.relative_to(repo)): sha256(path) for path in sorted((repo / 'models').glob('*.py'))},
+        settings=dict(seeds=[42, 43, 44], random_draws=20, random_seed=42,
+                      bootstrap_draws=2000, bootstrap_seed=42, split='validation', device='cpu',
+                      deletion='mask original segment position', length_bin='floor(log2(max(1, whitespace_words)))',
+                      length_cohort='informative for every checkpoint seed'),
+        input_hashes=run.hashes, lexicon=dict(version=lexicon['version'], sha256=lexicon['sha256']),
+        versions={name: importlib.metadata.version(name) for name in ['numpy', 'pandas', 'torch', 'scikit-learn']},
+        max_reproduction_error=float(verification.absolute_difference.max()),
+        coverage=summary['coverage'], case_shortages=cases.attrs['shortages'],
+        output_hashes={path.name: sha256(path) for path in sorted(args.output.iterdir()) if path.is_file()})
+    (args.output / 'manifest.json').write_text(json.dumps(manifest, indent=2, allow_nan=False) + '\n')
+    print(f'Analysis complete: {args.output}; coverage: {summary["coverage"]}', flush=True)
+
+
+if __name__ == '__main__':
+    main()
