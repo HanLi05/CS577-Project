@@ -331,3 +331,10 @@ def train_finetune(config, output, encoder_loader=None):
                    tokenization=truncation, hardware=describe_device(device)),
               dict(transform=transform, states={n: {k: v for k, v in s.items() if k != 'trainable_state'}
                                                 for n, s in states.items()}))
+
+
+if __name__ == '__main__':
+    # Preserve the standalone command published by the joint-target pilot.
+    # Config-driven per-task experiments continue through models.train.
+    from .finetune_joint import main
+    main()

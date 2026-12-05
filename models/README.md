@@ -184,6 +184,27 @@ Language shuffles are rejected for these recipes. Because inputs are truncated,
 compare fine-tuned runs with their own `frozen` condition, not with cached-vector
 `mean_pool` runs.
 
+The [three-seed per-task results](../reports/finetune.md) above are separate from
+the [joint-target pilot](../reports/interview_language_followup.md#supervised-minilm-fine-tuning).
+The pilot uses one seed, two epochs, the first 64 tokens of concatenated answers,
+a two-output linear head and fine-tuning of the final encoder layer. Its original
+implementation is preserved in `models/finetune_joint.py`:
+
+```bash
+uv run --extra models python -m models.finetune_joint \
+  --data outputs/datasets/2015_2025_history_v1 \
+  --encoder /path/to/local/all-MiniLM-L6-v2-snapshot \
+  --output outputs/runs/2015_2025/finetune_joint_all \
+  --tournament-filter all
+```
+
+The encoder path must contain a local model and tokenizer; the published pilot
+used revision `1110a243fdf4706b3f48f1d95db1a4f5529b4d41`. Use a fresh output
+directory. The original `python -m models.finetune` command remains an alias for
+this standalone pilot; config-driven experiments use `models.train` as above.
+The pilot and per-task studies have different inputs and training schedules, so
+compare frozen and fine-tuned conditions within each study.
+
 ### Historical player statistics
 
 History includes last-8 and last-50 mean field-relative scores, sample standard
