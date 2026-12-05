@@ -17,6 +17,7 @@ plus history, and learned attention has no consistent advantage over mean poolin
 | Mean pooling vs. attention | `attention_regression.json`, `attention_classification.json`; answers or Q&A | [Attention](history_2025.md#frozen-segment-mean-pooling-versus-attention) |
 | Scheduling screen | `--tournament-filter all` or `screened` on the same recipe | All/screened columns in the tables above |
 | Independent text/statistics blend | `python -m models.blend` on matching runs | [Blending](history_2025.md#independent-qa-tf-idf-blending) |
+| Frozen vs. fine-tuned encoder (exp. 5) | `finetune_regression.json`, `finetune_classification.json` | [Fine-tuning](finetune.md) |
 | Player-specific language control (exp. 7) | Any recipe with `--shuffle-scope event_round --shuffle-seed N` | [Player shuffle](player_shuffle.md) |
 | Completed-round diagnostics | `control_relative.json`, `control_strokes.json`, `control_shuffled.json` | [Controls](history_2025.md#completed-round-diagnostic-controls) |
 
