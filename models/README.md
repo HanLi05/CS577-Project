@@ -212,6 +212,31 @@ Blend inputs must have identical IDs, labels, and splits. Weights and thresholds
 are selected on validation. Compare feature sets on the same cohort; differences
 across year selections also reflect different evaluation populations.
 
+## Analyze saved attention models
+
+The fixed-model ablation study checks whether highly weighted answers influence
+predictions and help or hurt their accuracy. It reuses saved answers-only regression
+models with current-plus-history statistics, all events, and seeds 42, 43, 44:
+
+```bash
+uv run --locked --extra models python -m models.ablation \
+  --run outputs/runs/2025/history_attention_regression_answers_extended_all_v1 \
+  --output outputs/analyses/attention_ablation_regression_answers_v1
+```
+
+The command verifies source hashes and reproduces saved validation predictions
+before masking answers at their original positions. It compares highest/lowest
+attention with 20 random and approximate length-matched random deletions, applying
+the same masks to the mean-pooling model. Singleton interviews remain unchanged.
+No fitting, encoder downloads or test inference occurs. Inputs must be trusted
+local training artifacts because the fitted preprocessing is stored in a pickle.
+
+Use a new output directory for every run. The output contains predictions, pooling
+weights, descriptive paired-event intervals, reproducible qualitative cases and
+a manifest of hashes. Generated case notes are a review worksheet; see the
+[measured findings and reviewed cases](../reports/attention_ablation.md) for this
+study's interpretation and limitations.
+
 ## Development
 
 | Module | Responsibility |

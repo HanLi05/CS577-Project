@@ -1,6 +1,30 @@
 # Attention Ablation and Error Analysis Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+**Status: completed and reviewed, 2026-12-05.**
+
+- [x] Saved-run loading and full-prediction verification (`df82e3f`).
+- [x] Matched attention-guided and random deletions (`bc2cd1e`).
+- [x] Paired summaries and qualitative case selection (`ea51f95`).
+- [x] Reproducible analysis CLI (`05e7ff2`).
+- [x] Frozen study executed; measured report and qualitative interpretations
+  completed and linked from the model and report indexes.
+
+See the [measured report](../../../reports/attention_ablation.md) for findings,
+limitations, reproduction instructions and the source manifest. Review confirmed
+995 validation interviews across 30 events, with 992 deletion-eligible interviews
+and three unchanged singletons. All six checkpoints reproduced saved predictions
+with maximum absolute difference `4.76837158203125e-07`; all recorded input,
+output and code hashes matched, and summaries recomputed from exported predictions
+matched the saved results.
+
+Verification before integration: **304 tests passed** on the feature branch and
+**315 tests passed** on a temporary merge with main at `4bcf584`, including the
+report and README updates. No merge-blocking review findings remained. Subsequent
+completion-record edits are documentation only; the user requested reuse of these
+confirmed test results.
+
+The steps below preserve the original implementation recipe, rather than serving
+as an outstanding checklist or attesting to historical failing-test runs.
 
 **Goal:** Test whether highly weighted interview answers influence a fixed model's predictions and use those ablations to explain prediction errors.
 
@@ -59,7 +83,7 @@ Reuse `dataset.prepare_task_data`, `features.load_embeddings`,
 - `verify_full(run: AnalysisRun) -> pd.DataFrame` returns columns
   `interview_id, model, expected, actual, absolute_difference`; fails on mismatch.
 
-- [ ] **Step 1: Add failing fixture-based tests.** Use a tiny locally saved random
+- **Step 1: Add failing fixture-based tests.** Use a tiny locally saved random
   `InterviewModel`, a training-fitted statistics transform and train/validation/test
   snapshot; reuse `run_fixture` from `tests/modeling/test_history_runs.py` for the
   snapshot structure. Persist six named states without a training loop. Test
@@ -69,8 +93,8 @@ Reuse `dataset.prepare_task_data`, `features.load_embeddings`,
   `stats.dtype == np.float32`, six checkpoint names, and `np.allclose(actual,
   expected, atol=1e-5, rtol=0)`. Monkeypatch the loaded transform's `fit` to raise.
   Corrupt one saved prediction by 0.01 and require `ValueError`.
-- [ ] **Step 2: Run** `uv run --offline --locked --extra models --extra dev pytest tests/modeling/test_ablation.py -q`; expect failure for the absent loader.
-- [ ] **Step 3: Implement the interfaces.** Require `kind=attention`,
+- **Step 2: Run** `uv run --offline --locked --extra models --extra dev pytest tests/modeling/test_ablation.py -q`; expect failure for the absent loader.
+- **Step 3: Implement the interfaces.** Require `kind=attention`,
   `task=regression`, `outcome=next`, `representation=answers`,
   `statistics_feature_set=current_history`, `tournament_filter=all`,
   `development_only=true` and no language shuffle. Accept legacy configs without
@@ -83,9 +107,9 @@ Reuse `dataset.prepare_task_data`, `features.load_embeddings`,
   Select validation before calling `transform` or inference; never call `fit`.
   Restore each checkpoint's target scale and mean. Hash source config, metadata,
   predictions, model pickle, checkpoints, cache and snapshot inputs in `hashes`.
-- [ ] **Step 4: Run the same tests; expect all passing.** Reject classification,
+- **Step 4: Run the same tests; expect all passing.** Reject classification,
   shuffled, mismatched and nonfinite inputs with useful messages.
-- [ ] **Step 5: Commit** the loader and tests as `feat: verify saved models for validation ablations`.
+- **Step 5: Commit** the loader and tests as `feat: verify saved models for validation ablations`.
 
 ### Task 2: Construct matched deletions and run inference
 
@@ -104,7 +128,7 @@ Reuse `dataset.prepare_task_data`, `features.load_embeddings`,
   removed_word_count, eligible, length_informative, label, prediction`.
   Here `seed` is checkpoint seed and `model` is `attention` or `mean_pool`.
 
-- [ ] **Step 1: Add failing tests.** `test_top_bottom_and_ties_use_original_indices`
+- **Step 1: Add failing tests.** `test_top_bottom_and_ties_use_original_indices`
   uses weights `[.6,.2,.2]` and expects top index 0 and bottom index 1.
   `test_random_controls_are_stable_by_id` compares choices before/after row
   reordering and across checkpoint seeds. `test_length_control_marks_degenerate_bin`
@@ -115,8 +139,8 @@ Reuse `dataset.prepare_task_data`, `features.load_embeddings`,
   model call whose original middle position has `padding=True`, with unchanged
   sequence shape. Modify only the masked vector by a large finite value and
   assert the result stays equal at `atol=1e-5, rtol=0`.
-- [ ] **Step 2: Run** the Task 1 test command; expect failures for missing deletion behavior.
-- [ ] **Step 3: Implement the interfaces.** Derive per-ID/per-draw randomness
+- **Step 2: Run** the Task 1 test command; expect failures for missing deletion behavior.
+- **Step 3: Implement the interfaces.** Derive per-ID/per-draw randomness
   using SHA-256, never Python's salted `hash`. Use uniform choices over all
   segments for `random` and the top segment's log2 word-count bin for
   `random_length`. Use original full-attention weights for every choice. Mask
@@ -125,10 +149,10 @@ Reuse `dataset.prepare_task_data`, `features.load_embeddings`,
   select deletions. Preserve singleton records without running an all-masked
   input. Cache inference by `(model, checkpoint seed, interview_id, removed_index)`
   to reuse duplicate random draws while preserving separate draw records.
-- [ ] **Step 4: Run all ablation tests; expect passing.** Assert coverage and
+- **Step 4: Run all ablation tests; expect passing.** Assert coverage and
   labels are identical across conditions, every eligible deletion removes one
   segment, mean-pooling masks equal attention masks, and input arrays are unchanged.
-- [ ] **Step 5: Commit** as `feat: compare attention-guided and random segment deletions`.
+- **Step 5: Commit** as `feat: compare attention-guided and random segment deletions`.
 
 ### Task 3: Summarize effects and select reproducible qualitative cases
 
@@ -144,7 +168,7 @@ Reuse `dataset.prepare_task_data`, `features.load_embeddings`,
 - `select_cases(effects: pd.DataFrame, per_bucket: int = 3, seed: int = 42) -> pd.DataFrame` returns unique `interview_id, bucket, rank`, plus shortage counts in `DataFrame.attrs['shortages']`.
 - `write_report(output: Path, segments: pd.DataFrame, effects: pd.DataFrame, summary: dict, cases: pd.DataFrame, case_deletions: pd.DataFrame) -> None` writes `REPORT.md` and `cases.md` for human review.
 
-- [ ] **Step 1: Add failing tests.** `test_effect_signs_are_hand_computable` uses
+- **Step 1: Add failing tests.** `test_effect_signs_are_hand_computable` uses
   label 2, full prediction 1, top prediction 0 and random prediction 1.5;
   assert top movement 1, top error change 1, random error change -0.5 and
   top-minus-random harm 1.5. `test_random_metrics_precede_averaging` uses random
@@ -154,8 +178,8 @@ Reuse `dataset.prepare_task_data`, `features.load_embeddings`,
   at that constant. Duplicating all draw records must not change the estimate
   or interval. `test_case_selection_signs_ties_and_shortages` asserts deterministic
   IDs, disjoint buckets, correct signs and explicit shortages.
-- [ ] **Step 2: Run** `uv run --offline --locked --extra models --extra dev pytest tests/modeling/test_ablation_report.py -q`; expect missing-function failures.
-- [ ] **Step 3: Implement the interfaces.** Join on ID/seed/model with explicit
+- **Step 2: Run** `uv run --offline --locked --extra models --extra dev pytest tests/modeling/test_ablation_report.py -q`; expect missing-function failures.
+- **Step 3: Implement the interfaces.** Join on ID/seed/model with explicit
   cardinality checks. Apply the common eligible cohort before comparisons; use
   only informative length-bin rows for that sensitivity's paired baseline too.
   Average draw/seed effects per interview, resample whole events with replacement,
@@ -165,11 +189,11 @@ Reuse `dataset.prepare_task_data`, `features.load_embeddings`,
   bucket order. Render category frequency, attention mass and overlap counts;
   label tags as heuristic and attention as pooling weights. Surface all three
   seeds for cases and mark the interpretation cells as awaiting human review.
-- [ ] **Step 4: Run the report tests and the ablation tests; expect all passing.**
+- **Step 4: Run the report tests and the ablation tests; expect all passing.**
   Assert no test IDs/labels are present, singleton coverage is visible, the output
   states validation reuse/input-distribution limitations, and undefined intervals
   are not represented as zero.
-- [ ] **Step 5: Commit** as `feat: summarize paired ablations and qualitative cases`.
+- **Step 5: Commit** as `feat: summarize paired ablations and qualitative cases`.
 
 ### Task 4: Add the CLI, execute the frozen study and document findings
 
@@ -180,24 +204,24 @@ create `reports/attention_ablation.md`; update the two README indexes.
 --output PATH`. Optional `--lexicon PATH` defaults to the existing v1 file;
 randomness and checkpoint seeds are fixed by this plan, not tuned via the CLI.
 
-- [ ] **Step 1: Add a failing CLI integration test** using Task 1's persisted
+- **Step 1: Add a failing CLI integration test** using Task 1's persisted
   fixture. Assert a fresh directory contains `manifest.json`, `segments.csv`,
   `predictions.csv`, `effects.csv`, `summary.json`, `cases.csv`,
   `case_deletions.csv`, `REPORT.md` and `cases.md`. Reusing the output directory
   must fail. Input file hashes must be identical before/after the command.
-- [ ] **Step 2: Run** `uv run --offline --locked --extra models --extra dev pytest tests/modeling/test_ablation.py -q`; expect the missing CLI test to fail.
-- [ ] **Step 3: Implement CLI orchestration.** Validate input compatibility and
+- **Step 2: Run** `uv run --offline --locked --extra models --extra dev pytest tests/modeling/test_ablation.py -q`; expect the missing CLI test to fail.
+- **Step 3: Implement CLI orchestration.** Validate input compatibility and
   reproduce all six full predictions before reserving output. Invoke Tasks 2–3;
   for selected cases, run each single-segment deletion for both model families
   and all three seeds using the same fixed-position inference, recording the
   prediction and original weight. Write the exact settings, source digests,
   lexicon digest, Git revision, environment versions, verification differences,
   coverage and output hashes to the manifest. Never overwrite an existing run.
-- [ ] **Step 4: Run the full suite** with
+- **Step 4: Run the full suite** with
   `UV_CACHE_DIR=/tmp/cs577-uv-cache uv run --offline --locked --extra models --extra dev pytest -q`.
   Expect all tests passing, including the 276 existing tests. Commit tested code
   as `feat: add reproducible attention ablation analysis command`.
-- [ ] **Step 5: Execute the prespecified study** (after implementation review):
+- **Step 5: Execute the prespecified study** (after implementation review):
 
   ```bash
   uv run --offline --locked --extra models python -m models.ablation \
@@ -208,14 +232,14 @@ randomness and checkpoint seeds are fixed by this plan, not tuned via the CLI.
   Expect full-prediction differences <=1e-5, 995 validation rows/30 events,
   992 deletion-eligible interviews and three unchanged singleton records for
   this frozen source; report rather than conceal any unexpected cohort mismatch.
-- [ ] **Step 6: Review the measured output.** Recompute metrics from exported
+- **Step 6: Review the measured output.** Recompute metrics from exported
   predictions, confirm exact cohort pairing, verify original hashes again and
   read all selected interview passages. Fill the qualitative interpretations
   from the actual cases; do not infer psychological states as facts. Write
   `reports/attention_ablation.md` with the primary contrasts, length-control
   caveat/sensitivity, useful and harmful passages, seed variability, limitations
   and source manifest. A null result satisfies the objective.
-- [ ] **Step 7: Link the measured report and reproduction command** from
+- **Step 7: Link the measured report and reproduction command** from
   `reports/README.md` and `models/README.md`; commit as
   `docs: report attention ablations and qualitative prediction errors`.
 
@@ -227,6 +251,8 @@ five review risks each have explicit tests. All consumers use the interfaces
 defined above. No new encoder, training recipe, category extractor or player
 shuffle is part of this work.
 
-Recommended execution is native in this session after plan review: the tasks share
-one analysis pipeline and have a small, fixed scientific scope. Implementation,
-new experimental results, human interpretation and commits remain unchecked.
+Implementation, frozen-study execution, measured-output review and report writing
+are complete. Generated artifacts remain in the ignored local analysis directory;
+the committed report records their manifest digest and reproduction requirements.
+The interview-timing audit flag is documented as follow-up work, not a change to
+the frozen cohort or a prerequisite for merging this diagnostic study.

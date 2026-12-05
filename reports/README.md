@@ -15,6 +15,7 @@ plus history, and learned attention has no consistent advantage over mean poolin
 | Linear next-round regression | `regression.json`; current vs. current-history statistics | [Regression](history_2025.md#regression) |
 | Improvement classification | `classification.json`; same feature comparison | [Classification](history_2025.md#classification) |
 | Mean pooling vs. attention | `attention_regression.json`, `attention_classification.json`; answers or Q&A | [Attention](history_2025.md#frozen-segment-mean-pooling-versus-attention) |
+| Attention-guided answer deletion and qualitative errors | Fixed saved regression checkpoints; top/bottom/random/length controls | [Ablation and case analysis](attention_ablation.md) |
 | Scheduling screen | `--tournament-filter all` or `screened` on the same recipe | All/screened columns in the tables above |
 | Independent text/statistics blend | `python -m models.blend` on matching runs | [Blending](history_2025.md#independent-qa-tf-idf-blending) |
 | Completed-round diagnostics | `control_relative.json`, `control_strokes.json`, `control_shuffled.json` | [Controls](history_2025.md#completed-round-diagnostic-controls) |
