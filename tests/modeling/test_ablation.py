@@ -1,0 +1,149 @@
+"""Saved-model analysis must preserve cohort, preprocessing and segment identity."""
+import json
+import pickle
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+import pytest
+import torch
+from sklearn.compose import ColumnTransformer
+
+from models.attention import InterviewModel
+from models.dataset import sha256
+from models.features import statistics_transformer
+from models.training import collate
+from tests.modeling.test_history_runs import run_fixture
+
+
+@pytest.fixture
+def saved_run(tmp_path):
+    torch.set_num_threads(1)
+    source, embeddings, data = run_fixture(tmp_path)
+    text = pd.read_parquet(source / 'interviews.parquet')
+    text['segments'] = [
+        [dict(question='Tomorrow?', answer='I feel confident about my game.'),
+         dict(question='Today?', answer='My putting was inconsistent on the front nine.'),
+         dict(question='Practice?', answer='I worked on my irons at the range.')][:1 if i % 4 == 0 else 3]
+        for i in range(len(text))]
+    text.to_parquet(source / 'interviews.parquet', index=False)
+    offsets = np.r_[0, np.cumsum(text.segments.map(len))]
+    vectors = np.random.default_rng(123).normal(size=(offsets[-1], 384)).astype(np.float32)
+    np.savez(embeddings / 'answers.npz', ids=data.interview_id.to_numpy(dtype=str),
+             vectors=vectors, offsets=offsets,
+             mean_vectors=np.stack([vectors[a:b].mean(0) for a, b in zip(offsets[:-1], offsets[1:])]))
+    hashes = {name: sha256(source / name) for name in
+              ['prediction_dataset.parquet', 'interviews.parquet', 'event_splits.csv', 'manifest.json']}
+    (embeddings / 'answers.json').write_text(json.dumps({'input_hashes': hashes}))
+    run = tmp_path / 'run'
+    run.mkdir()
+    config = dict(data=str(source), embeddings=str(embeddings), kind='attention',
+                  task='regression', outcome='next', representation='answers',
+                  statistics_feature_set='current_history', tournament_filter='all',
+                  development_only=True, input_hashes=hashes)
+    transform = statistics_transformer('current_history').fit(data[data.split.eq('train')])
+    stats = transform.transform(data).astype(np.float32)
+    predictions = data[['interview_id', 'event_key', 'stage', 'split']].copy()
+    predictions['label'] = data.target
+    states = {}
+    for pooling in ['attention', 'mean_pool']:
+        for seed in [42, 43, 44]:
+            torch.manual_seed(seed)
+            architecture = dict(width=8, layers=1, heads=2, dropout=0.)
+            model = InterviewModel(stats.shape[1], attention=pooling == 'attention', **architecture).eval()
+            name = f'{pooling}_{seed}'
+            state = dict(state_dict=model.state_dict(), architecture=architecture,
+                         stats_dim=stats.shape[1], attention=pooling == 'attention',
+                         target_mean=-.75, target_scale=2., threshold=None)
+            states[name] = state
+            torch.save(state, run / f'{name}.pt')
+            batch = collate([(vectors[offsets[i]:offsets[i+1]], stats[i], 0., i)
+                             for i in range(len(data))])
+            with torch.inference_mode():
+                values = model(*batch[:3]) * 2. - .75
+            predictions[name + '__prediction'] = values.numpy()
+    predictions[predictions.split.ne('test')].to_csv(run / 'predictions.csv', index=False)
+    with (run / 'models.pkl').open('wb') as stream:
+        pickle.dump(dict(transform=transform, states=states), stream)
+    (run / 'config.json').write_text(json.dumps(config))
+    (run / 'metadata.json').write_text(json.dumps(dict(config=config, task='regression')))
+    return run
+
+
+def test_load_run_validation_only(saved_run):
+    from models.ablation import load_run
+    run = load_run(saved_run)
+    assert run.data.interview_id.tolist() == [f'validation_{i}' for i in range(12)]
+    assert run.text.interview_id.tolist() == run.data.interview_id.tolist()
+    assert set(run.data.split) == {'validation'}
+    assert run.stats.dtype == np.float32
+    assert len(run.models) == 6
+    assert [len(v) for v in run.vectors] == [1, 3, 3, 3] * 3
+    assert len(run.hashes) >= 15
+
+
+def test_verify_full_reproduces_saved_predictions(saved_run):
+    from models.ablation import load_run, verify_full
+    run = load_run(saved_run)
+    verified = verify_full(run)
+    assert len(verified) == 72
+    assert verified.absolute_difference.max() <= 1e-5
+    run.saved.loc[0, 'attention_42__prediction'] += .01
+    with pytest.raises(ValueError, match='reproduc'):
+        verify_full(run)
+
+
+@pytest.mark.parametrize('corruption', ['cache_order', 'snapshot', 'segment_count', 'label'])
+def test_load_run_rejects_reordered_ids_or_changed_hash(saved_run, corruption):
+    from models.ablation import load_run
+    config = json.loads((saved_run / 'config.json').read_text())
+    cache_path = Path(config['embeddings']) / 'answers.npz'
+    if corruption in ['cache_order', 'segment_count']:
+        with np.load(cache_path) as saved:
+            cache = dict(saved)
+        if corruption == 'cache_order':
+            cache['ids'] = cache['ids'][::-1]
+        else:
+            cache['offsets'][1] += 1
+        np.savez(cache_path, **cache)
+    elif corruption == 'snapshot':
+        with (Path(config['data']) / 'manifest.json').open('a') as stream:
+            stream.write(' ')
+    else:
+        predictions = pd.read_csv(saved_run / 'predictions.csv')
+        predictions.loc[predictions.split.eq('validation'), 'label'] += 1.
+        predictions.to_csv(saved_run / 'predictions.csv', index=False)
+    with pytest.raises(ValueError, match='order|hash|segment|label'):
+        load_run(saved_run)
+
+
+def test_load_run_never_refits_transform(saved_run, monkeypatch):
+    from models.ablation import load_run
+    def forbidden(*args, **kwargs):
+        raise AssertionError('Analysis must not fit preprocessing')
+    monkeypatch.setattr(ColumnTransformer, 'fit', forbidden)
+    monkeypatch.setattr(ColumnTransformer, 'fit_transform', forbidden)
+    assert load_run(saved_run).stats.shape[0] == 12
+
+
+@pytest.mark.parametrize('key,value', [('task', 'classification'), ('shuffle_scope', 'event_round'),
+                                      ('development_only', False)])
+def test_reject_unsupported_runs(saved_run, key, value):
+    from models.ablation import load_run
+    config = json.loads((saved_run / 'config.json').read_text())
+    config[key] = value
+    (saved_run / 'config.json').write_text(json.dumps(config))
+    with pytest.raises(ValueError):
+        load_run(saved_run)
+
+
+def test_reject_nonfinite_embeddings(saved_run):
+    from models.ablation import load_run
+    config = json.loads((saved_run / 'config.json').read_text())
+    path = Path(config['embeddings']) / 'answers.npz'
+    with np.load(path) as saved:
+        cache = dict(saved)
+    cache['vectors'][0, 0] = np.nan
+    np.savez(path, **cache)
+    with pytest.raises(ValueError, match='embedding'):
+        load_run(saved_run)
