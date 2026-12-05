@@ -17,6 +17,7 @@ plus history, and learned attention has no consistent advantage over mean poolin
 | Mean pooling vs. attention | `attention_regression.json`, `attention_classification.json`; answers or Q&A | [Attention](history_2025.md#frozen-segment-mean-pooling-versus-attention) |
 | Scheduling screen | `--tournament-filter all` or `screened` on the same recipe | All/screened columns in the tables above |
 | Independent text/statistics blend | `python -m models.blend` on matching runs | [Blending](history_2025.md#independent-qa-tf-idf-blending) |
+| Player-specific language control (exp. 7) | Any recipe with `--shuffle-scope event_round --shuffle-seed N` | [Player shuffle](player_shuffle.md) |
 | Completed-round diagnostics | `control_relative.json`, `control_strokes.json`, `control_shuffled.json` | [Controls](history_2025.md#completed-round-diagnostic-controls) |
 
 Recipes live in `models/configs/`. The default is every year from 2015 through
@@ -31,6 +32,7 @@ changes do not isolate a benefit from additional training data.
 | Player history and language | 2015–2020; 6,795 examples, validation | [Player history](player_history.md), [tournament screening](tournament_screening.md) |
 | Original baselines | 2015–2020; 6,798 examples, previously explored test split | [Summary](experiment_summary.md), [regression](regression.md), [classification](binary.md), [attention](attention.md), [fusion](fusion_qa.md), [controls](control.md) |
 | Data quality | Known interview timing/label issues | [Data audit](data_audit.md) |
+| Local rebuild | 2026-12-04/05 re-collection; reproduction checks and new artifact hashes | [Rebuild note](rebuild_2026_12_05.md) |
 | Implementation validation | Historical model consolidation checks | [Consolidation checks](consolidation_checks.md) |
 
 Exact recipes and input paths are in the [config archive](../models/configs/archive/README.md);
