@@ -1,0 +1,25 @@
+{
+  "data": "outputs/datasets/2015_2020_history_v2",
+  "embeddings": "outputs/embeddings/2015_2020_history_v2",
+  "kind": "linear",
+  "task": "regression",
+  "outcome": "next",
+  "development_only": true,
+  "statistics_feature_set": "current_history",
+  "models": [
+    "combined_bert_answers_scaled"
+  ],
+  "output": "outputs/runs/screening_regression_extended_text_screened_v1",
+  "alphas": [
+    0.01,
+    0.1,
+    1,
+    10,
+    100,
+    1000,
+    10000,
+    100000
+  ],
+  "tournament_filter": "screened",
+  "tournament_exclusions": "data/decisions/pga_tournament_exclusions.csv"
+}

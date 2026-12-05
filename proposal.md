@@ -1,8 +1,5 @@
-> **Status:** This document describes the proposed research, including future
-> next-round prediction tasks and models. The current implementation only
-> prepares pre-tournament and post-round interviews with stage labels and
-> completed-round scores where applicable. See
-> [README.md](README.md) for the implemented scope, workflow, and outputs.
+> **Status:** This document describes the research plan. Data preparation is implemented, and regression, binary classification, frozen-text, attention, and fusion experiments are available in [models/README.md](models/README.md). Current results and limitations are in [the experiment index](reports/README.md).
+
 
 # Introduction
 

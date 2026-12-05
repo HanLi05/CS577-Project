@@ -1,0 +1,19 @@
+{
+  "data": "outputs/datasets/2015_2025_history_v1",
+  "embeddings": "outputs/embeddings/2015_2025_history_v1",
+  "kind": "linear",
+  "task": "regression",
+  "outcome": "current_strokes",
+  "ridge_solver": "lsqr",
+  "models": [
+    "round_only",
+    "bert_answers",
+    "bert_answers_scaled",
+    "tfidf_answers",
+    "tfidf_qa"
+  ],
+  "output": "outputs/runs/2025/control_current_strokes_all_v1",
+  "development_only": true,
+  "tournament_filter": "all",
+  "tournament_exclusions": "data/decisions/pga_tournament_exclusions.csv"
+}

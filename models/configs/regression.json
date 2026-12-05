@@ -1,0 +1,50 @@
+{
+  "data": "outputs/datasets/2015_2025_history_v1",
+  "embeddings": "outputs/embeddings/2015_2025_history_v1",
+  "kind": "linear",
+  "task": "regression",
+  "outcome": "next",
+  "development_only": true,
+  "statistics_feature_set": "current_history",
+  "models": [
+    "statistics",
+    "tfidf_answers",
+    "tfidf_qa",
+    "bert_answers",
+    "bert_answers_scaled",
+    "bert_qa",
+    "bert_qa_scaled",
+    "combined_tfidf_answers",
+    "combined_tfidf_qa",
+    "combined_bert_answers",
+    "combined_bert_answers_scaled",
+    "combined_bert_qa",
+    "combined_bert_qa_scaled"
+  ],
+  "alphas": [
+    0.01,
+    0.1,
+    1,
+    10,
+    100,
+    1000,
+    10000,
+    100000
+  ],
+  "tournament_filter": "all",
+  "tournament_exclusions": "data/decisions/pga_tournament_exclusions.csv",
+  "years": [
+    2015,
+    2016,
+    2017,
+    2018,
+    2019,
+    2020,
+    2021,
+    2022,
+    2023,
+    2024,
+    2025
+  ],
+  "output_template": "outputs/runs/{years}/regression_{statistics_feature_set}_{tournament_filter}"
+}

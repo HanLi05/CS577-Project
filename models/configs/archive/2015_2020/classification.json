@@ -1,0 +1,18 @@
+{
+  "data": "outputs/datasets/2015_2020",
+  "embeddings": "outputs/embeddings/2015_2020",
+  "kind": "linear",
+  "task": "classification",
+  "models": [
+    "statistics",
+    "bert_answers",
+    "bert_answers_scaled",
+    "tfidf_answers",
+    "tfidf_qa",
+    "combined_bert_answers",
+    "combined_bert_answers_scaled",
+    "combined_tfidf_answers",
+    "combined_tfidf_qa"
+  ],
+  "output": "outputs/runs/classification"
+}

@@ -1,0 +1,69 @@
+sample_id,calibration,disagreements,reference_tags,rule_tags,uncertain_categories,notes
+s0001,1,strategy,preparation;strategy,preparation,confidence,Weekly coaching/practice and choosing a putting line. Shot commitment is borderline but does not clearly establish self-belief.
+s0002,1,physical_condition,,physical_condition,,Unspecified harm to anybody does not establish the golfer's physical condition; sparse context.
+s0005,0,upcoming_rounds,confidence,confidence;upcoming_rounds,upcoming_rounds,"Explicit trust in the game despite uncertainty. Hopes for improved feel over coming days are prospective, without an explicit later competitive round."
+s0006,0,confidence;upcoming_rounds,,confidence;upcoming_rounds,,"Satisfaction and low stress during the completed round; unexpected ball reaction is a recap, not expressed self-belief or a tactic."
+s0007,0,upcoming_rounds,confidence;strategy,confidence;strategy;upcoming_rounds,,Comfort with putting conveys assurance; favorable conditions permitted an aggressive playing approach. Retrospective/current.
+s0008,0,strategy,strategy,,,Deliberate landing target and shot selection during a completed hole.
+s0011,0,strategy,confidence;strategy,confidence,,"Expressed comfort with current play, deliberate miss locations and a process-based approach; no specific future competition."
+s0012,0,upcoming_rounds,confidence;strategy,confidence;strategy;upcoming_rounds,confidence,Affirms proven ability to close events; describes recovery focus and aggressive play. Generic final-round discussion rather than a particular future round.
+s0013,0,preparation;upcoming_rounds,preparation;upcoming_rounds,,,Question substantively asks about future captaincy alongside training and competition; the joking clarification does not remove those topics.
+s0014,0,strategy,confidence;strategy;upcoming_rounds,confidence;upcoming_rounds,,Explicit belief in ability to win; choosing safer decisions and hopes to avoid mistakes at a future opportunity.
+s0015,0,preparation,upcoming_rounds,preparation;upcoming_rounds,,Plans for the Playoffs and a subsequent break from competition. No particular playing tactic or physical condition is established.
+s0016,0,confidence,,confidence,,Happy recap of a strong opening round and generic desire for a fast start; no expressed self-belief or future plan.
+s0017,0,strategy;upcoming_rounds,confidence;strategy,confidence;upcoming_rounds,,Explicit confidence and deliberate aiming adjustment during the completed round; going forward refers to that round's chronology.
+s0018,0,confidence;strategy;upcoming_rounds,confidence;preparation;upcoming_rounds,preparation;strategy,confidence,Question asks about optimism for the rest of the season; answer grounds it in a plan and ongoing swing/short-game practice.
+s0020,0,strategy;upcoming_rounds,strategy,upcoming_rounds,,Missing fairways on the appropriate side according to pin position is course management; otherwise a completed-round recap.
+s0021,0,physical_condition,preparation;strategy,physical_condition;preparation;strategy,strategy,Explicit recent work on mental steadiness; describes a distance-selection mistake and deliberate refocusing. Hurt is metaphorical.
+s0022,0,preparation,confidence,confidence;preparation,,"Explicit confidence and evidence of own capability. Expectations of a breakthrough are narrated retrospectively, not a new future forecast."
+s0024,0,confidence,,confidence,,"Weather comfort and generic trying to hit good shots; no clear ability belief, health claim or concrete tactic."
+s0026,0,confidence,preparation;upcoming_rounds,confidence;preparation;upcoming_rounds,confidence,Practice/rest scheduling and ramping up to the Masters. Comfort with tour surroundings is not clearly belief in playing ability.
+s0027,0,upcoming_rounds,physical_condition,physical_condition;upcoming_rounds,,Historical wrist injury and present recovery; emotional high/low and good play do not independently establish confidence.
+s0028,0,confidence;strategy,strategy;upcoming_rounds,confidence;upcoming_rounds,confidence,Deliberate shot selection and plans for the remaining 36 holes; mental-development assessment is not clear self-assurance.
+s0031,0,confidence;strategy,strategy;upcoming_rounds,confidence;upcoming_rounds,,"Explicit tomorrow context and playing approach built around fairways, greens and birdies."
+s0033,0,upcoming_rounds,confidence;preparation,confidence;preparation;upcoming_rounds,,Explicit trust/confidence and sustained coaching/mental-preparation work. Describes a habitual present routine rather than a specific future plan.
+s0034,0,preparation;upcoming_rounds,confidence;upcoming_rounds,confidence;preparation,preparation,Explicit belief in winning events and goals for the progressing season. Gear and coach mentions do not clearly describe preparation activity.
+s0037,0,upcoming_rounds,strategy,strategy;upcoming_rounds,upcoming_rounds,Concrete prospective plan to prioritize fairways and avoid bad sides of greens; no particular later round or event is named.
+s0038,0,confidence;physical_condition,upcoming_rounds,confidence;physical_condition;upcoming_rounds,,Prospective Sunday competition and others' crowd-related nerves; no statement of the speaker's own ability belief.
+s0039,0,preparation;strategy,physical_condition;preparation;upcoming_rounds,physical_condition;strategy;upcoming_rounds,,Work on game and physical health; explicit aim for another win this season. Generic patience advice is not a concrete tactic.
+s0044,0,physical_condition,,physical_condition,physical_condition,Predicts better sleep because tournament pressure is reduced; does not clearly establish an actual health/fatigue condition.
+s0047,0,preparation,,preparation,,"Defends quality of past execution and discusses difficult greens; no distinct self-belief, preparation or articulated tactical choice."
+s0052,0,confidence,confidence;strategy;upcoming_rounds,strategy;upcoming_rounds,confidence,Explicit aggressive approach to reach Sunday contention; desire to prove own ability conveys borderline self-doubt.
+s0054,0,strategy,,strategy,,Teaching a child is unrelated to golf preparation or the other categories.
+s0060,0,strategy;upcoming_rounds,strategy;upcoming_rounds,,,"Course-dependent distance choices, explicitly including next week's Harbour Town event."
+s0062,0,confidence,,confidence,confidence,Course familiarity and preference; comfort is borderline but not explicitly assurance in playing ability.
+s0063,0,confidence;strategy,strategy;upcoming_rounds,confidence;upcoming_rounds,,Avoiding bunkers and choosing creative shot options; expectations for this week's competition. Enjoyment/hope alone is not confidence.
+s0064,0,confidence;upcoming_rounds,confidence;preparation,preparation;upcoming_rounds,confidence,Question explicitly raises doubt about own prospects entering the round; answer describes range preparation and tentative optimism. All retrospective.
+s0065,0,confidence,physical_condition;preparation,confidence;physical_condition;preparation,,Question concerns physical energy; answer discusses skipped workouts and trainer absence as preparation topics.
+s0068,0,confidence,confidence;preparation;strategy,preparation;strategy,,"Explicit belief in own up-and-down ability, practice-round rehearsal, bunker bailout and aggressive shot choice; completed-hole recap."
+s0069,0,preparation,confidence;upcoming_rounds,confidence;preparation;upcoming_rounds,preparation;upcoming_rounds,Assurance that continuing the approach will produce results and readiness to win the ongoing event; no concrete preparation activity described.
+s0072,0,upcoming_rounds,preparation;upcoming_rounds,preparation,,Question explicitly concerns preparation for this particular hometown event; answer anticipates getting underway this week.
+s0073,0,preparation;strategy,confidence;preparation;strategy;upcoming_rounds,confidence;upcoming_rounds,confidence,"Positive readiness/course assurance, explicit preparation, tactical miss/green-placement choices and future event/weather expectations."
+s0074,0,physical_condition,upcoming_rounds,physical_condition;upcoming_rounds,,"Anticipates watching another golfer's weekend competition. Knee injury belongs to Tiger, not the speaker; swing self-critique alone is not confidence."
+s0075,0,preparation,preparation,,,Habitual practice/play with other professionals; no specific future event.
+s0076,0,upcoming_rounds,,upcoming_rounds,future_oriented,"Anticipates additional supporters tomorrow at the event, rather than competitive play; borderline golf-related prospective context."
+s0078,0,physical_condition,preparation,physical_condition;preparation,,"Describes ongoing technical/coaching work; wrist mechanics are not a health condition, and swing technique alone is not strategy."
+s0079,0,upcoming_rounds,confidence,confidence;upcoming_rounds,,Question explicitly asks about lack of putting confidence; denial in the answer does not remove the topic. Historical round.
+s0080,0,upcoming_rounds,physical_condition;preparation,physical_condition;preparation;upcoming_rounds,upcoming_rounds,"Physical fatigue, rest, practice trade-offs and course-information preparation; explicit upcoming rest/anticipated performance, without a specified later competition."
+s0081,0,confidence,strategy;upcoming_rounds,confidence;strategy;upcoming_rounds,,Explicit tomorrow context and conservative course-management plan rather than attacking the first flag.
+s0082,0,physical_condition,upcoming_rounds,physical_condition;upcoming_rounds,,Concrete fall tournament scheduling intentions; inability to enjoy a long break is not doubt in golfing ability.
+s0085,0,strategy,,strategy,,Frustration and insufficient birdie production; no expressed belief/doubt in ability or specific tactic.
+s0089,0,upcoming_rounds,confidence,confidence;upcoming_rounds,,"Explicit confidence boost from an earlier win, recalled retrospectively for the season rather than a new forecast."
+s0090,0,physical_condition,,physical_condition,,Enjoying another player's rhythm and keeping pace describes the round; no clear self-belief or concrete tactical choice.
+s0091,0,upcoming_rounds,strategy,strategy;upcoming_rounds,,Concrete ongoing-event approach balancing aggression with avoidance of rough/short-sided misses; no specific later round named.
+s0092,0,physical_condition;strategy,confidence;upcoming_rounds,confidence;physical_condition;strategy;upcoming_rounds,,"Explicit confidence handling competitive situations and intention for the next couple of days; sleep difficulty is pressure-related, not an established physical condition."
+s0093,0,confidence;strategy,upcoming_rounds,confidence;strategy;upcoming_rounds,confidence,Past satisfaction and feeling good are not clearly self-belief; explicit hope for the upcoming weekend.
+s0095,0,confidence;preparation,upcoming_rounds,confidence;preparation;upcoming_rounds,confidence;preparation,Tomorrow's competitive round is explicit. Determination and in-round routine are not clearly ability belief or preparatory work.
+s0096,0,upcoming_rounds,,upcoming_rounds,,Retrospective qualification calculations and standings; no future competition forecast from the interview's present.
+s0097,0,confidence,confidence;physical_condition,physical_condition,upcoming_rounds,Own injury/health and belief ranking will rebound. Prospective improvement is explicit but no particular later competition is described.
+s0098,0,confidence;physical_condition,preparation,confidence;physical_condition;preparation,physical_condition,Explicit putting practice and equipment changes. Mental weak knees appears figurative rather than a documented knee condition.
+s0099,0,physical_condition,,physical_condition,,Relief after qualification; weight off shoulders is metaphorical and no future Olympic play is discussed.
+s0105,0,upcoming_rounds,preparation;upcoming_rounds,preparation,strategy;upcoming_rounds,Question concerns preparation for this particular Open; answer discusses limited links preparation. Creativity/learning an approach lacks a specific tactic.
+s0106,0,confidence,,confidence,,Habitual crowd preferences and past performance; mindset/atmosphere are not clearly belief in playing ability.
+s0107,0,physical_condition,,physical_condition,,Description of another player's physique and talent; social golf at home does not explicitly establish preparation.
+s0109,0,confidence;physical_condition,confidence;preparation;upcoming_rounds,physical_condition;preparation;upcoming_rounds,,"Strong expectations of own winning ability, practice constraints, planned opportunity to work on the game and future FedEx goals."
+s0110,0,confidence;strategy,,confidence;strategy,confidence,Positive temperament and patience alone do not clearly express trust or belief in golfing ability.
+s0111,0,upcoming_rounds,strategy,strategy;upcoming_rounds,,Articulated course-management principle prioritizing fairways; generalized/habitual rather than a particular future plan.
+s0114,0,upcoming_rounds,upcoming_rounds,,upcoming_rounds;future_oriented,Fragmentary question appears to concern a future decision whether to play that week; no basis for inferring a health issue.
+s0115,0,physical_condition;strategy;upcoming_rounds,,physical_condition;strategy;upcoming_rounds,,"Another person's sports-announcing aspirations and positive energy; no golfer health, ability belief or future golf plan."
+s0119,0,preparation,physical_condition;preparation;upcoming_rounds,physical_condition;upcoming_rounds,preparation,"Prospective tournament/rest scheduling explicitly aimed at preventing fatigue and arriving fresh; this is readiness planning, not a playing tactic."

@@ -1,0 +1,20 @@
+{
+  "data": "outputs/datasets/2015_2020_history_v2",
+  "embeddings": "outputs/embeddings/2015_2020_history_v2",
+  "kind": "linear",
+  "task": "classification",
+  "outcome": "next",
+  "development_only": true,
+  "statistics_feature_set": "current_history",
+  "models": [
+    "statistics"
+  ],
+  "output": "outputs/runs/history_classification_extended_v2",
+  "Cs": [
+    0.01,
+    0.1,
+    1,
+    10,
+    100
+  ]
+}
