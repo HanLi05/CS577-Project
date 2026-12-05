@@ -1,0 +1,29 @@
+{
+  "audit_version": "forward_llm_audit_v1",
+  "annotation_type": "LLM-assisted semantic audit, not human validation",
+  "annotator": "Codex assistant in the user session; exact underlying model revision not recorded",
+  "date": "2026-12-05",
+  "source_sample": "outputs/audits/forward_v1_human_2026_12_05/annotate_me.csv",
+  "lexicon_version": "forward_lexicon_v1",
+  "lexicon_sha256": "25ab24291b23d9ba45f31ea6d48d7b8ceb4ceb3d01a33d185e4b419036cfca94",
+  "blinding": "Annotate question and answer only. Do not inspect the lexicon patterns or predicted_key.csv before all labels are saved and hashed. The annotator has seen the study reports, category names, generic tagging implementation and five calibration examples; this is not an external independent annotator.",
+  "general_rules": [
+    "Use the meaning of the question and answer together. A substantive topic in the question counts even if the answer is brief. Do not use external interview context.",
+    "Labels indicate topic presence, not positive sentiment. Negated confidence and historical injuries can be positive topic labels.",
+    "Multiple category labels may be 1. Use 0 when the topic is only inferred rather than established by the available text. Record genuinely borderline decisions in uncertain_categories.",
+    "Do not infer confidence from satisfaction, a favorable score, a description of good play, hope, or a generic goal alone.",
+    "Temporal direction is evaluated separately. Retrospective or habitual topic discussion can receive a topic label without being future-oriented.",
+    "Complete one fixed-rubric pass and a consistency review before revealing rule predictions. Do not revise reference labels in response to disagreements with the extractor."
+  ],
+  "categories": {
+    "confidence": "Expressed belief, assurance, trust or doubt in the golfer's own playing ability/form or ability to compete. No literal keyword is required. Happiness, past performance evaluation, shot commitment alone, hope or ambition alone do not suffice.",
+    "physical_condition": "The golfer's physical health, injury, pain, illness, fatigue, fitness, physical limitation or recovery, at any time. Exclude metaphorical hurt, emotional suffering, ordinary swing mechanics and injuries to other people unless they bear directly on the golfer's own condition.",
+    "preparation": "Practice, training, coaching work, warm-up, preparatory routines or arrangements to get ready to play. Includes past and habitual preparation. Exclude in-round execution, vague improvement wishes and incidental scheduling unrelated to preparation.",
+    "strategy": "Intentional playing tactics, course management, target/club/shot selection or an articulated approach to competitive play. Can be retrospective. Mere mechanics, execution quality, general motivation and off-course time management do not suffice.",
+    "upcoming_rounds": "Explicit prospective discussion of a later competitive round, tournament or golf season, including expectations, goals and plans. Generic habitual tournament preparation or recaps of completed play alone do not suffice.",
+    "future_oriented": "Separate temporal label: explicit prospective golf-related expectations, intentions, plans or anticipated condition beyond the interview, including future rounds and concrete preparation/recovery plans. Exclude purely past, current or habitual descriptions and speculative future language unrelated to golf. This is not an original extractor category."
+  },
+  "calibration_ids": ["s0000", "s0001", "s0002", "s0003", "s0004"],
+  "primary_analysis": "Score the remaining 115 rows against the five semantic topic labels and their union; separately compare the extractor's union to future_oriented. Report all-120 results as a secondary descriptive check.",
+  "interpretation": "Agreement with one LLM reference on a category-stratified training sample. Unweighted metrics are sample-specific, not population extraction accuracy, inter-annotator agreement, predictive improvement or human validation. The proposal's manual human evaluation remains unfulfilled."
+}

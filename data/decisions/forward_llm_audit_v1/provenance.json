@@ -1,0 +1,65 @@
+{
+  "audit_version": "forward_llm_audit_v1",
+  "annotation_type": "LLM-assisted, not human validation",
+  "status": "scored_after_freezing_labels",
+  "rows": 120,
+  "primary_rows": 115,
+  "calibration_ids": [
+    "s0000",
+    "s0001",
+    "s0002",
+    "s0003",
+    "s0004"
+  ],
+  "column_order_in_working_bitstrings": [
+    "confidence",
+    "physical_condition",
+    "preparation",
+    "strategy",
+    "upcoming_rounds",
+    "future_oriented"
+  ],
+  "rubric_sha256": "c0b3bf9453ee908b51695fa75acbce60efb213d955def8124d5c3ee5c38e5149",
+  "reference_labels_sha256": "4828fb5e47224eefbb6a8f6a968fd7f93b048aff82bcc3f9716339494ca87095",
+  "annotated_segments_sha256": "e8e6bb8e59ca531586cd5152ae9eb8ee56b9fea0d4fdaefd9fd6e8ea2152fa14",
+  "source_annotation_csv_sha256": "8dbb7b05f1da03976001499cc48c0baaff4b60f0832e64eda8acac706de37391",
+  "source_sample": {
+    "snapshot": "outputs/datasets/2015_2025_history_v1",
+    "lexicon": "forward_lexicon_v1",
+    "lexicon_sha256": "25ab24291b23d9ba45f31ea6d48d7b8ceb4ceb3d01a33d185e4b419036cfca94",
+    "seed": 42,
+    "per_stratum": 20,
+    "segments": 120,
+    "split": "train",
+    "instructions": "Fill each category column with 1 or 0 from the question and answer alone. Do not open predicted_key.csv until every row is annotated.",
+    "source_artifact_sha256": {
+      "manifest.json": "65f2a550cdb01ebb2711e77b476910c0ad107a2f3d6024a7d14e4b97e82db275",
+      "prediction_dataset.parquet": "f0e9a88973c60d3f4f871fc97b839aa250453112cd9e940eae7f41ea50336f41",
+      "interviews.parquet": "39d51668b381d7d93a534764f157b6a4848a20c1a050ece60e24cc4eebdcfe73"
+    },
+    "annotation_csv_initial_sha256": "8dbb7b05f1da03976001499cc48c0baaff4b60f0832e64eda8acac706de37391",
+    "annotation_status": "awaiting_human",
+    "sampling_note": "Category-stratified training sample, not a uniform population sample. Report unweighted audit metrics as sample-specific.",
+    "assisted_calibration": {
+      "sample_ids": [
+        "s0000",
+        "s0001",
+        "s0002",
+        "s0003",
+        "s0004"
+      ],
+      "method": "Assistant suggested semantic labels from question and answer only; automated key not consulted.",
+      "reporting": "Exclude these IDs from the primary independent human audit; any assisted results must be reported separately.",
+      "annotation_csv_modified": false
+    }
+  },
+  "review": "One semantic annotation pass followed by fixed-rubric consistency review before any rule predictions were read. No multiple-annotator or repeat-run reliability measurement.",
+  "source_limitation": "Local original transcript snapshot; interviews.parquet differs from the recollected source in reports/rebuild_2026_12_05.md. Prediction dataset hash is the same. This audit does not establish identical extraction behavior on the recollected text.",
+  "analysis_plan": "Primary 115 non-calibration rows, secondary all 120, and category-specific sensitivity excluding rows marked uncertain for that category. Separately evaluate the rule union against the future_oriented reference. All metrics are unweighted and sample-specific.",
+  "labels_freeze_status": "labels_frozen_before_revealing_rule_predictions",
+  "evaluation_artifact_sha256": {
+    "rule_predictions.csv": "9ce4f139d9da0c0f47e4e7c76626b793bbf813cc88aad9155a528af16b894b4c",
+    "metrics.json": "803139efcca6ce55545225d909cea42eb0ff975ffe6bd4668a5e90e0993bb9e6",
+    "disagreements.csv": "15c39223dfda716e11ae49c16d6b79ece9e9d52558f370790422b240a25a5edb"
+  }
+}
