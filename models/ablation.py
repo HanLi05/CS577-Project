@@ -3,6 +3,8 @@ from dataclasses import dataclass
 from pathlib import Path
 import json
 import pickle
+import hashlib
+from numbers import Integral
 
 import numpy as np
 import pandas as pd
@@ -11,7 +13,7 @@ import torch
 from .attention import InterviewModel
 from .dataset import prepare_task_data, sha256
 from .features import load_embeddings
-from .forward import usable_segments
+from .forward import usable_segments, load_lexicon, tag_segment
 from .training import collate
 
 
@@ -110,22 +112,39 @@ def load_run(run: Path, seeds: tuple[int, ...] = (42, 43, 44)) -> AnalysisRun:
 def predict(run: AnalysisRun, model_name: str,
             removed: list[int | None]) -> tuple[np.ndarray, list[np.ndarray]]:
     """Return stroke predictions and final pooling weights in validation order."""
-    if len(removed) != len(run.data) or any(index is not None for index in removed):
-        raise ValueError('Full predictions require one None per interview')
+    if len(removed) != len(run.data):
+        raise ValueError('Supply one removed segment index per interview')
+    return _predict_requests(run, model_name, list(enumerate(removed)))
+
+
+def _predict_requests(run, model_name, requests):
+    """Batch arbitrary (interview position, removed segment) requests by length."""
+    for i, removed in requests:
+        if not 0 <= i < len(run.data):
+            raise ValueError('Invalid interview index')
+        if removed is not None and (not isinstance(removed, Integral) or len(run.vectors[i]) < 2
+                                    or not 0 <= removed < len(run.vectors[i])):
+            raise ValueError('Invalid removed segment or all-masked interview')
     model, state = run.models[model_name], run.states[model_name]
-    values, weights = [], []
+    values, weights = np.empty(len(requests)), [None] * len(requests)
+    order = sorted(range(len(requests)), key=lambda k: len(run.vectors[requests[k][0]]))
     with torch.inference_mode():
-        for start in range(0, len(run.data), 64):
-            indices = range(start, min(start + 64, len(run.data)))
+        for start in range(0, len(order), 64):
+            batch = order[start:start+64]
             answers, padding, numeric, _, _ = collate(
-                [(run.vectors[i], run.stats[i], 0., i) for i in indices])
+                [(run.vectors[requests[k][0]], run.stats[requests[k][0]], 0., k) for k in batch])
+            for j, k in enumerate(batch):
+                removed = requests[k][1]
+                if removed is not None:
+                    padding[j, removed] = True
             predictions, attention = model(answers, padding, numeric, return_weights=True)
             predictions = predictions * state['target_scale'] + state['target_mean']
             if not torch.isfinite(predictions).all() or not torch.isfinite(attention).all():
                 raise ValueError('Nonfinite model inference')
-            values.extend(predictions.numpy().tolist())
-            weights.extend(attention[j, :len(run.vectors[i])].numpy().copy() for j, i in enumerate(indices))
-    return np.array(values), weights
+            for j, k in enumerate(batch):
+                values[k] = predictions[j].item()
+                weights[k] = attention[j, :len(run.vectors[requests[k][0]])].numpy().copy()
+    return values, weights
 
 
 def verify_full(run: AnalysisRun) -> pd.DataFrame:
@@ -140,3 +159,72 @@ def verify_full(run: AnalysisRun) -> pd.DataFrame:
                                          expected=expected, actual=actual,
                                          absolute_difference=np.abs(actual - expected))))
     return pd.concat(records, ignore_index=True)
+
+
+def deletion_choices(weights: np.ndarray, word_counts: np.ndarray, interview_id: str,
+                     draws: int = 20, seed: int = 42) -> pd.DataFrame:
+    """Deterministic one-segment interventions, chosen without targets."""
+    if (len(weights) == 0 or len(weights) != len(word_counts) or not np.isfinite(weights).all()
+            or not np.isfinite(word_counts).all() or np.any(word_counts < 0) or draws < 1):
+        raise ValueError('Invalid weights, word counts or draw count')
+    n, top, bottom = len(weights), int(np.argmax(weights)), int(np.argmin(weights))
+    bins = np.floor(np.log2(np.maximum(1, word_counts))).astype(int)
+    candidates = np.flatnonzero(bins == bins[top])
+    eligible, informative = n > 1, len(candidates) > 1
+    rows = [dict(condition='full', draw=-1, removed_index=None),
+            dict(condition='top', draw=-1, removed_index=top if eligible else None),
+            dict(condition='bottom', draw=-1, removed_index=bottom if eligible else None)]
+    for draw in range(draws):
+        digest = hashlib.sha256(json.dumps([seed, str(interview_id), draw]).encode()).digest()
+        rng = np.random.default_rng(int.from_bytes(digest[:16], 'big'))
+        random_index, length_index = int(rng.integers(n)), int(rng.choice(candidates))
+        rows += [dict(condition='random', draw=draw, removed_index=random_index if eligible else None),
+                 dict(condition='random_length', draw=draw, removed_index=length_index if eligible else None)]
+    frame = pd.DataFrame(rows)
+    frame['removed_index'] = frame.removed_index.astype('Int64')
+    frame['eligible'], frame['length_informative'] = eligible, informative
+    return frame
+
+
+def run_ablation(run: AnalysisRun, lexicon_path: Path, draws: int = 20,
+                 seed: int = 42) -> tuple[pd.DataFrame, pd.DataFrame]:
+    lexicon = load_lexicon(lexicon_path)
+    segments = [usable_segments(s) for s in run.text.segments]
+    word_counts = [np.array([len(s['answer'].split()) for s in row]) for row in segments]
+    tags = [[sorted(tag_segment(s.get('question', ''), s['answer'], lexicon)) for s in row]
+            for row in segments]
+    segment_records, prediction_records = [], []
+    seeds = [int(name.removeprefix('attention_')) for name in run.models if name.startswith('attention_')]
+    for checkpoint_seed in seeds:
+        attention_name = f'attention_{checkpoint_seed}'
+        full_attention, weights = predict(run, attention_name, [None] * len(run.data))
+        choices = [deletion_choices(w, counts, iid, draws, seed) for w, counts, iid in
+                   zip(weights, word_counts, run.data.interview_id)]
+        for i, row in enumerate(run.data.itertuples()):
+            for j, segment in enumerate(segments[i]):
+                segment_records.append(dict(interview_id=row.interview_id, event_key=row.event_key,
+                    stage=row.stage, seed=checkpoint_seed, segment_index=j,
+                    question=segment.get('question', ''), answer=segment['answer'],
+                    word_count=int(word_counts[i][j]), categories=json.dumps(tags[i][j]),
+                    weight=float(weights[i][j])))
+        # One inference per distinct deletion; random draws still have separate records.
+        requests = [(i, int(j)) for i, choice in enumerate(choices)
+                    for j in sorted(choice.removed_index.dropna().unique())]
+        for pooling in ['attention', 'mean_pool']:
+            name = f'{pooling}_{checkpoint_seed}'
+            full = full_attention if pooling == 'attention' else predict(run, name, [None] * len(run.data))[0]
+            altered, _ = _predict_requests(run, name, requests)
+            lookup = dict(zip(requests, altered))
+            for i, row in enumerate(run.data.itertuples()):
+                for choice in choices[i].itertuples():
+                    removed = None if pd.isna(choice.removed_index) else int(choice.removed_index)
+                    prediction_records.append(dict(interview_id=row.interview_id, event_key=row.event_key,
+                        stage=row.stage, split='validation', seed=checkpoint_seed, model=pooling,
+                        condition=choice.condition, draw=choice.draw, removed_index=removed,
+                        removed_word_count=0 if removed is None else int(word_counts[i][removed]),
+                        eligible=bool(choice.eligible), length_informative=bool(choice.length_informative),
+                        label=float(row.target), prediction=float(full[i] if removed is None else lookup[i, removed])))
+            print(f'{name}: {len(requests)} unique deletions, {len(run.data)} interviews', flush=True)
+    predictions = pd.DataFrame(prediction_records)
+    predictions['removed_index'] = predictions.removed_index.astype('Int64')
+    return pd.DataFrame(segment_records), predictions

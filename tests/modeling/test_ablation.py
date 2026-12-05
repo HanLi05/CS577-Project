@@ -147,3 +147,82 @@ def test_reject_nonfinite_embeddings(saved_run):
     np.savez(path, **cache)
     with pytest.raises(ValueError, match='embedding'):
         load_run(saved_run)
+
+
+def test_top_bottom_and_ties_use_original_indices():
+    from models.ablation import deletion_choices
+    choices = deletion_choices(np.array([.6, .2, .2]), np.array([10, 8, 5]), 'a')
+    assert choices.loc[choices.condition.eq('top'), 'removed_index'].item() == 0
+    assert choices.loc[choices.condition.eq('bottom'), 'removed_index'].item() == 1
+    assert len(choices) == 43
+    assert choices.eligible.all()
+
+
+def test_random_controls_are_stable_by_id():
+    from models.ablation import deletion_choices
+    def choices(iid):
+        return deletion_choices(np.array([.6, .2, .2]), np.array([10, 8, 5]), iid)
+    original = {iid: choices(iid) for iid in ['a', 'b']}
+    reordered = {iid: choices(iid) for iid in ['b', 'a']}
+    for iid in original:
+        pd.testing.assert_frame_equal(original[iid], reordered[iid])
+    # Random selections may coincide with the top; the control must not exclude it.
+    assert 0 in set(original['a'].loc[original['a'].condition.eq('random'), 'removed_index'])
+
+
+def test_length_control_marks_degenerate_bin():
+    from models.ablation import deletion_choices
+    result = deletion_choices(np.array([.6, .2, .2]), np.array([16, 2, 2]), 'a')
+    length = result[result.condition.eq('random_length')]
+    assert length.removed_index.eq(0).all()
+    assert not length.length_informative.any()
+
+
+def test_singleton_is_unchanged_and_ineligible(saved_run):
+    from models.ablation import load_run, deletion_choices, predict
+    choices = deletion_choices(np.array([1.]), np.array([5]), 'single')
+    assert not choices.eligible.any()
+    assert choices.removed_index.isna().all()
+    run = load_run(saved_run)
+    full, _ = predict(run, 'attention_42', [None] * len(run.data))
+    removed = [None if len(v) == 1 else 0 for v in run.vectors]
+    altered, _ = predict(run, 'attention_42', removed)
+    assert np.isfinite(altered).all()
+    np.testing.assert_allclose(full[::4], altered[::4], atol=1e-5, rtol=0)
+    with pytest.raises(ValueError, match='segment|mask'):
+        predict(run, 'attention_42', [0] * len(run.data))
+
+
+@pytest.mark.parametrize('name', ['attention_42', 'mean_pool_42'])
+def test_interior_deletion_preserves_positions(saved_run, name):
+    from models.ablation import load_run, predict
+    run = load_run(saved_run)
+    removed = [None if len(v) == 1 else 1 for v in run.vectors]
+    values, weights = predict(run, name, removed)
+    answers, padding, stats, _, _ = collate([(run.vectors[1], run.stats[1], 0., 1)])
+    padding[0, 1] = True
+    with torch.inference_mode():
+        expected = run.models[name](answers, padding, stats) * 2. - .75
+    assert values[1] == pytest.approx(expected.item(), abs=1e-5)
+    assert weights[1][1] == 0
+    run.vectors[1][1] = 10000.
+    altered, _ = predict(run, name, removed)
+    np.testing.assert_allclose(values, altered, atol=1e-5, rtol=0)
+
+
+def test_run_ablation_has_matched_masks_and_unchanged_inputs(saved_run):
+    from models.ablation import load_run, run_ablation
+    run = load_run(saved_run)
+    before = [v.copy() for v in run.vectors]
+    segments, predictions = run_ablation(run, Path('data/decisions/forward_lexicon_v1.json'), draws=3)
+    assert len(predictions) == 12 * 6 * 9
+    assert set(predictions.split) == {'validation'}
+    assert segments.groupby(['interview_id', 'seed']).weight.sum().between(.99999, 1.00001).all()
+    keys = ['interview_id', 'seed', 'condition', 'draw']
+    a = predictions[predictions.model.eq('attention')].set_index(keys)
+    b = predictions[predictions.model.eq('mean_pool')].set_index(keys)
+    pd.testing.assert_series_equal(a.removed_index, b.removed_index)
+    pd.testing.assert_series_equal(a.label, b.label)
+    assert predictions.loc[~predictions.eligible, 'removed_index'].isna().all()
+    for old, new in zip(before, run.vectors):
+        np.testing.assert_array_equal(old, new)
