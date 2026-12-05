@@ -38,6 +38,7 @@ changes do not isolate a benefit from additional training data.
 | Data quality | Known interview timing/label issues | [Data audit](data_audit.md) |
 | Local rebuild | 2026-12-04/05 re-collection; reproduction checks and new artifact hashes | [Rebuild note](rebuild_2026_12_05.md) |
 | Implementation validation | Historical model consolidation checks | [Consolidation checks](consolidation_checks.md) |
+| Remote branch integration | Preserved methods, source commits and integration checks | [Integration record](remote_integration.md) |
 
 Exact recipes and input paths are in the [config archive](../models/configs/archive/README.md);
 commands are in [historical reproduction](../models/HISTORICAL.md). Generated
