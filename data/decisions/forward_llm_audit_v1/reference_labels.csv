@@ -1,0 +1,121 @@
+sample_id,interview_id,segment_index,confidence,physical_condition,preparation,strategy,upcoming_rounds,future_oriented,uncertain_categories,notes,annotation_type,calibration
+s0000,asap:164301,0,0,0,0,1,0,0,,Explicit retrospective strategy discussion; assessment of good play does not establish confidence.,LLM,1
+s0001,asap:183956,1,0,0,1,1,0,0,confidence,Weekly coaching/practice and choosing a putting line. Shot commitment is borderline but does not clearly establish self-belief.,LLM,1
+s0002,asap:175243,8,0,0,0,0,0,0,,Unspecified harm to anybody does not establish the golfer's physical condition; sparse context.,LLM,1
+s0003,asap:109821,9,0,1,0,0,1,1,,Historical shoulder injury and explicit hope for tomorrow's performance; hope alone is not confidence.,LLM,1
+s0004,asap:165231,12,0,0,1,0,0,0,,Habitual practice and work scheduling; no specific prospective competition statement or playing tactic.,LLM,1
+s0005,asap:154155,5,1,0,0,0,0,1,upcoming_rounds,"Explicit trust in the game despite uncertainty. Hopes for improved feel over coming days are prospective, without an explicit later competitive round.",LLM,0
+s0006,asap:182949,0,0,0,0,0,0,0,,"Satisfaction and low stress during the completed round; unexpected ball reaction is a recap, not expressed self-belief or a tactic.",LLM,0
+s0007,asap:141235,2,1,0,0,1,0,0,,Comfort with putting conveys assurance; favorable conditions permitted an aggressive playing approach. Retrospective/current.,LLM,0
+s0008,asap:136687,1,0,0,0,1,0,0,,Deliberate landing target and shot selection during a completed hole.,LLM,0
+s0009,asap:207603,7,0,1,0,0,1,1,,Back limitation and tiredness; explicitly hopes to be more ready tomorrow.,LLM,0
+s0010,asap:189481,1,0,0,1,0,0,0,,Practice rounds and driving-range work developed a routine; mechanical feel alone is not a playing tactic or confidence.,LLM,0
+s0011,asap:176995,1,1,0,0,1,0,0,,"Expressed comfort with current play, deliberate miss locations and a process-based approach; no specific future competition.",LLM,0
+s0012,asap:110330,3,1,0,0,1,0,0,confidence,Affirms proven ability to close events; describes recovery focus and aggressive play. Generic final-round discussion rather than a particular future round.,LLM,0
+s0013,asap:176146,13,0,0,1,0,1,1,,Question substantively asks about future captaincy alongside training and competition; the joking clarification does not remove those topics.,LLM,0
+s0014,asap:184049,9,1,0,0,1,1,1,,Explicit belief in ability to win; choosing safer decisions and hopes to avoid mistakes at a future opportunity.,LLM,0
+s0015,asap:133222,1,0,0,0,0,1,1,,Plans for the Playoffs and a subsequent break from competition. No particular playing tactic or physical condition is established.,LLM,0
+s0016,asap:189402,2,0,0,0,0,0,0,,Happy recap of a strong opening round and generic desire for a fast start; no expressed self-belief or future plan.,LLM,0
+s0017,asap:143102,2,1,0,0,1,0,0,,Explicit confidence and deliberate aiming adjustment during the completed round; going forward refers to that round's chronology.,LLM,0
+s0018,asap:124911,7,1,0,1,0,1,1,confidence,Question asks about optimism for the rest of the season; answer grounds it in a plan and ongoing swing/short-game practice.,LLM,0
+s0019,asap:140436,3,0,1,0,1,1,1,strategy,"Illness, fatigue and recovery; discusses tomorrow and an on-course patience/energy-conservation approach.",LLM,0
+s0020,asap:166353,0,0,0,0,1,0,0,,Missing fairways on the appropriate side according to pin position is course management; otherwise a completed-round recap.,LLM,0
+s0021,asap:159688,13,0,0,1,1,0,0,strategy,Explicit recent work on mental steadiness; describes a distance-selection mistake and deliberate refocusing. Hurt is metaphorical.,LLM,0
+s0022,asap:209118,4,1,0,0,0,0,0,,"Explicit confidence and evidence of own capability. Expectations of a breakthrough are narrated retrospectively, not a new future forecast.",LLM,0
+s0023,asap:183138,15,0,0,0,0,0,0,,Joke about avoiding basketball does not establish confidence in golfing ability.,LLM,0
+s0024,asap:146548,4,0,0,0,0,0,0,,"Weather comfort and generic trying to hit good shots; no clear ability belief, health claim or concrete tactic.",LLM,0
+s0025,asap:175552,3,1,0,0,0,1,1,upcoming_rounds,Explicit extra confidence from past wins in the question's final-round context; generic phrasing makes the prospective context borderline.,LLM,0
+s0026,asap:117522,4,0,0,1,0,1,1,confidence,Practice/rest scheduling and ramping up to the Masters. Comfort with tour surroundings is not clearly belief in playing ability.,LLM,0
+s0027,asap:140998,3,0,1,0,0,0,0,,Historical wrist injury and present recovery; emotional high/low and good play do not independently establish confidence.,LLM,0
+s0028,asap:178392,1,0,0,0,1,1,1,confidence,Deliberate shot selection and plans for the remaining 36 holes; mental-development assessment is not clear self-assurance.,LLM,0
+s0029,asap:163119,0,0,0,0,1,0,0,,Explicitly followed a game plan in the completed round; bouncing back does not itself establish confidence.,LLM,0
+s0030,asap:175125,8,0,0,1,0,0,0,preparation,"Putting-green encounter and explicit preparation discussion, mainly about Tiger rather than the speaker; third-party focus makes relevance borderline.",LLM,0
+s0031,asap:121027,3,0,0,0,1,1,1,,"Explicit tomorrow context and playing approach built around fairways, greens and birdies.",LLM,0
+s0032,asap:147324,8,0,0,0,0,0,0,,Recap of frustration and a generic wish to play a good round; no clear ability belief or specific tactic.,LLM,0
+s0033,asap:175350,15,1,0,1,0,0,0,,Explicit trust/confidence and sustained coaching/mental-preparation work. Describes a habitual present routine rather than a specific future plan.,LLM,0
+s0034,asap:172404,11,1,0,0,0,1,1,preparation,Explicit belief in winning events and goals for the progressing season. Gear and coach mentions do not clearly describe preparation activity.,LLM,0
+s0035,asap:191476,2,0,0,1,0,1,1,confidence,Smarter practice and anticipation of tomorrow. Improvement assessment is borderline but does not clearly express self-belief.,LLM,0
+s0036,asap:132257,3,0,0,0,0,1,1,,Explicit forecast of rain/wind and coping tomorrow; keeping heads down is too general to identify a playing tactic.,LLM,0
+s0037,asap:152876,1,0,0,0,1,0,1,upcoming_rounds,Concrete prospective plan to prioritize fairways and avoid bad sides of greens; no particular later round or event is named.,LLM,0
+s0038,asap:159776,3,0,0,0,0,1,1,,Prospective Sunday competition and others' crowd-related nerves; no statement of the speaker's own ability belief.,LLM,0
+s0039,asap:112055,3,0,1,1,0,1,1,,Work on game and physical health; explicit aim for another win this season. Generic patience advice is not a concrete tactic.,LLM,0
+s0040,asap:151076,9,0,1,0,0,0,0,,Neck/back condition affecting shots; present and past physical limitation.,LLM,0
+s0041,asap:183709,2,0,0,0,1,0,0,,Wind prompted a deliberately more conservative approach instead of chasing birdies.,LLM,0
+s0042,asap:177650,4,0,0,0,0,0,0,,Insufficient context about an unspecified person's statements; none of the categories is established.,LLM,0
+s0043,asap:147936,0,0,0,1,0,1,1,,Plans to work at the range immediately and prepare for tomorrow; happiness with completed play is not confidence.,LLM,0
+s0044,asap:149064,8,0,0,0,0,0,1,physical_condition,Predicts better sleep because tournament pressure is reduced; does not clearly establish an actual health/fatigue condition.,LLM,0
+s0045,asap:157052,2,1,1,0,0,0,0,confidence,"Subjective assurance about the game and course fit, plus good physical energy after time off. Mainly retrospective/general rather than a future plan.",LLM,0
+s0046,asap:135577,0,0,0,0,0,0,0,strategy,"Describes birdies, weather and scrambling outcomes. Trying to hang on is insufficiently specific to establish a deliberate tactic.",LLM,0
+s0047,asap:111266,12,0,0,0,0,0,0,,"Defends quality of past execution and discusses difficult greens; no distinct self-belief, preparation or articulated tactical choice.",LLM,0
+s0048,asap:129278,4,0,0,0,0,0,0,,Satisfaction with ball-striking and scoring outcomes in the completed round.,LLM,0
+s0049,asap:107242,3,0,0,0,0,1,1,future_oriented,A good weekend remains the prospective goal after today's round; confidence in ability is not established by the conditional scoring statement.,LLM,0
+s0050,asap:129079,8,0,0,0,0,0,0,,"Recaps accidental mishit, luck and ball reaction; ordinary mechanics and outcome description alone are not strategy.",LLM,0
+s0051,asap:141040,6,0,0,0,0,1,1,confidence,Discusses whether the leader can be caught in remaining competition; this is not clearly an assertion of the speaker's own ability.,LLM,0
+s0052,asap:177919,2,1,0,0,1,1,1,confidence,Explicit aggressive approach to reach Sunday contention; desire to prove own ability conveys borderline self-doubt.,LLM,0
+s0053,asap:114714,8,0,0,0,0,1,1,,Explicit hope for a good start this week and in the new season; hope alone is not confidence.,LLM,0
+s0054,asap:157957,8,0,0,0,0,0,0,,Teaching a child is unrelated to golf preparation or the other categories.,LLM,0
+s0055,asap:148063,11,0,0,1,0,0,0,,"Question establishes the speaker's practice round; praise concerns another player's talent, not own confidence.",LLM,0
+s0056,asap:143272,13,1,0,0,0,0,0,,Explicit learned belief in ability to hold a lead despite poor play; historical example with no specific future competition.,LLM,0
+s0057,asap:146459,1,0,0,0,0,0,0,,Brief reference to past rounds in Mexico; no category established.,LLM,0
+s0058,asap:186250,3,0,0,0,0,0,0,,Bare assent with no identifiable topic.,LLM,0
+s0059,asap:129044,0,0,0,0,0,0,0,,"Difficult weather, putting outcomes and feeling unnerved are described retrospectively without explicit ability belief or tactics.",LLM,0
+s0060,asap:139062,23,0,0,0,1,1,1,,"Course-dependent distance choices, explicitly including next week's Harbour Town event.",LLM,0
+s0061,asap:158031,0,0,0,1,0,1,1,confidence,Past practice and anticipation of this week's event. Better-shape assessment alone is not clear self-belief.,LLM,0
+s0062,asap:115127,1,0,0,0,0,0,0,confidence,Course familiarity and preference; comfort is borderline but not explicitly assurance in playing ability.,LLM,0
+s0063,asap:142065,8,0,0,0,1,1,1,,Avoiding bunkers and choosing creative shot options; expectations for this week's competition. Enjoyment/hope alone is not confidence.,LLM,0
+s0064,asap:142169,4,1,0,1,0,0,0,confidence,Question explicitly raises doubt about own prospects entering the round; answer describes range preparation and tentative optimism. All retrospective.,LLM,0
+s0065,asap:160965,1,0,1,1,0,0,0,,Question concerns physical energy; answer discusses skipped workouts and trainer absence as preparation topics.,LLM,0
+s0066,asap:133070,5,0,0,0,0,1,1,,Hopes for a future playing pairing based on tournament scores; teasing is not an ability-belief statement.,LLM,0
+s0067,asap:110702,11,0,0,0,1,0,1,upcoming_rounds,"Concrete pin/shot-management advice and forecasts for leaders later this afternoon, rather than a later round; third-party focus.",LLM,0
+s0068,asap:131346,0,1,0,1,1,0,0,,"Explicit belief in own up-and-down ability, practice-round rehearsal, bunker bailout and aggressive shot choice; completed-hole recap.",LLM,0
+s0069,asap:214103,2,1,0,0,0,1,1,preparation;upcoming_rounds,Assurance that continuing the approach will produce results and readiness to win the ongoing event; no concrete preparation activity described.,LLM,0
+s0070,asap:199454,6,0,0,0,0,0,0,,Retrospective draw/weather and score satisfaction.,LLM,0
+s0071,asap:150998,3,0,0,0,0,0,0,confidence;physical_condition,"Horrible feelings could mean mood, physical state or confidence; the fragment does not establish which.",LLM,0
+s0072,asap:187311,0,0,0,1,0,1,1,,Question explicitly concerns preparation for this particular hometown event; answer anticipates getting underway this week.,LLM,0
+s0073,asap:111920,10,1,0,1,1,1,1,confidence,"Positive readiness/course assurance, explicit preparation, tactical miss/green-placement choices and future event/weather expectations.",LLM,0
+s0074,asap:165816,2,0,0,0,0,1,1,,"Anticipates watching another golfer's weekend competition. Knee injury belongs to Tiger, not the speaker; swing self-critique alone is not confidence.",LLM,0
+s0075,asap:178429,14,0,0,1,0,0,0,,Habitual practice/play with other professionals; no specific future event.,LLM,0
+s0076,asap:183068,6,0,0,0,0,0,1,future_oriented,"Anticipates additional supporters tomorrow at the event, rather than competitive play; borderline golf-related prospective context.",LLM,0
+s0077,asap:127220,1,0,0,1,0,1,1,,Explicit plan to practice driving and expectations for the next three days. Assessing prior luck is not itself confidence.,LLM,0
+s0078,asap:206742,1,0,0,1,0,0,0,,"Describes ongoing technical/coaching work; wrist mechanics are not a health condition, and swing technique alone is not strategy.",LLM,0
+s0079,asap:111200,8,1,0,0,0,0,0,,Question explicitly asks about lack of putting confidence; denial in the answer does not remove the topic. Historical round.,LLM,0
+s0080,asap:118808,7,0,1,1,0,0,1,upcoming_rounds,"Physical fatigue, rest, practice trade-offs and course-information preparation; explicit upcoming rest/anticipated performance, without a specified later competition.",LLM,0
+s0081,asap:175347,3,0,0,0,1,1,1,,Explicit tomorrow context and conservative course-management plan rather than attacking the first flag.,LLM,0
+s0082,asap:183039,3,0,0,0,0,1,1,,Concrete fall tournament scheduling intentions; inability to enjoy a long break is not doubt in golfing ability.,LLM,0
+s0083,asap:156233,2,0,0,0,1,1,1,,Question forecasts the next three rounds; answer explains a deliberate fairway/green-based approach and anticipates wind.,LLM,0
+s0084,asap:179424,2,0,0,0,0,1,1,confidence,Weekend and TOUR Championship hopes. Inconsistent results and feeling out of leaderboard contention do not clearly express ability doubt.,LLM,0
+s0085,asap:143140,5,0,0,0,0,0,0,,Frustration and insufficient birdie production; no expressed belief/doubt in ability or specific tactic.,LLM,0
+s0086,asap:184222,9,0,0,0,0,0,0,confidence,"Relief after a key putt and fear of a poor round are emotional/performance descriptions, not clearly self-belief.",LLM,0
+s0087,asap:110445,4,0,0,0,0,0,0,,Satisfaction with making a cut; no other topic established.,LLM,0
+s0088,asap:118433,12,0,0,0,0,1,1,confidence,Explicit tomorrow/final-round intention. Happiness with the lead and descriptions of good play do not independently establish confidence.,LLM,0
+s0089,asap:146947,1,1,0,0,0,0,0,,"Explicit confidence boost from an earlier win, recalled retrospectively for the season rather than a new forecast.",LLM,0
+s0090,asap:178380,2,0,0,0,0,0,0,,Enjoying another player's rhythm and keeping pace describes the round; no clear self-belief or concrete tactical choice.,LLM,0
+s0091,asap:186981,2,0,0,0,1,0,1,,Concrete ongoing-event approach balancing aggression with avoidance of rough/short-sided misses; no specific later round named.,LLM,0
+s0092,asap:108249,3,1,0,0,0,1,1,,"Explicit confidence handling competitive situations and intention for the next couple of days; sleep difficulty is pressure-related, not an established physical condition.",LLM,0
+s0093,asap:130448,0,0,0,0,0,1,1,confidence,Past satisfaction and feeling good are not clearly self-belief; explicit hope for the upcoming weekend.,LLM,0
+s0094,asap:111318,11,1,0,0,0,1,1,,Explicit belief in ability to perform this weekend based on prior resilience; shot commitment alone is not a distinct tactic.,LLM,0
+s0095,asap:193560,4,0,0,0,0,1,1,confidence;preparation,Tomorrow's competitive round is explicit. Determination and in-round routine are not clearly ability belief or preparatory work.,LLM,0
+s0096,asap:210663,7,0,0,0,0,0,0,,Retrospective qualification calculations and standings; no future competition forecast from the interview's present.,LLM,0
+s0097,asap:173060,5,1,1,0,0,0,1,upcoming_rounds,Own injury/health and belief ranking will rebound. Prospective improvement is explicit but no particular later competition is described.,LLM,0
+s0098,asap:118383,4,0,0,1,0,0,0,physical_condition,Explicit putting practice and equipment changes. Mental weak knees appears figurative rather than a documented knee condition.,LLM,0
+s0099,asap:198418,7,0,0,0,0,0,0,,Relief after qualification; weight off shoulders is metaphorical and no future Olympic play is discussed.,LLM,0
+s0100,asap:139629,5,0,1,0,0,0,0,physical_condition,"Discusses bodily energy expenditure/workload around tournaments, but antecedent is missing; no concrete preparatory action.",LLM,0
+s0101,asap:165903,6,1,0,0,0,1,1,,Question explicitly asks about confidence; answer anticipates crowd support and performance during the upcoming week.,LLM,0
+s0102,asap:173045,6,0,0,0,0,1,1,strategy,Anticipates this week's playing conditions; general need to strike/drive well does not specify a tactical choice.,LLM,0
+s0103,asap:112222,1,0,0,0,0,0,0,,Joke about current points position; no ability-belief statement or prospective competition discussion.,LLM,0
+s0104,asap:150984,3,0,0,0,0,1,1,,Describes green receptivity and hopes for the next few days; ball reactions alone do not establish a tactical choice.,LLM,0
+s0105,asap:199388,1,0,0,1,0,1,1,strategy;upcoming_rounds,Question concerns preparation for this particular Open; answer discusses limited links preparation. Creativity/learning an approach lacks a specific tactic.,LLM,0
+s0106,asap:173047,9,0,0,0,0,0,0,,Habitual crowd preferences and past performance; mindset/atmosphere are not clearly belief in playing ability.,LLM,0
+s0107,asap:184164,10,0,0,0,0,0,0,,Description of another player's physique and talent; social golf at home does not explicitly establish preparation.,LLM,0
+s0108,asap:111039,2,1,0,0,0,1,1,,Explicit intent to stay confident and forecast of the winning score this week.,LLM,0
+s0109,asap:121931,6,1,0,1,0,1,1,,"Strong expectations of own winning ability, practice constraints, planned opportunity to work on the game and future FedEx goals.",LLM,0
+s0110,asap:189539,13,0,0,0,0,0,0,confidence,Positive temperament and patience alone do not clearly express trust or belief in golfing ability.,LLM,0
+s0111,asap:116014,6,0,0,0,1,0,0,,Articulated course-management principle prioritizing fairways; generalized/habitual rather than a particular future plan.,LLM,0
+s0112,asap:165231,5,1,0,0,1,1,1,,Question explicitly raises confidence; answer describes layup/course-management tactics and hoped-for pairing tomorrow.,LLM,0
+s0113,asap:111256,8,0,0,0,0,1,1,,Explicit expectations for tomorrow's weather and competitive difficulty; waiting to assess it is not a specific playing tactic.,LLM,0
+s0114,asap:207564,7,0,0,0,0,1,1,upcoming_rounds;future_oriented,Fragmentary question appears to concern a future decision whether to play that week; no basis for inferring a health issue.,LLM,0
+s0115,asap:154106,3,0,0,0,0,0,0,,"Another person's sports-announcing aspirations and positive energy; no golfer health, ability belief or future golf plan.",LLM,0
+s0116,asap:156235,2,0,0,0,1,0,0,,Explicit deliberate choice of putting speed over aggression to protect the birdie attempt; retrospective.,LLM,0
+s0117,asap:152225,4,1,0,0,0,1,1,upcoming_rounds,"Explicit belief in ability to win this tournament again, linked to a prospective important weekend; context partly missing.",LLM,0
+s0118,asap:207986,1,0,0,0,0,0,0,,Question asks about a change but none is reported; pride in completed play and weather explanation do not establish confidence or training.,LLM,0
+s0119,asap:182900,11,0,1,1,0,1,1,preparation,"Prospective tournament/rest scheduling explicitly aimed at preventing fatigue and arriving fresh; this is readiness planning, not a playing tactic.",LLM,0
