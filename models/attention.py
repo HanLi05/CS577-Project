@@ -4,10 +4,10 @@ import torch
 from torch import nn
 
 class InterviewModel(nn.Module):
-    def __init__(self, stats_dim, attention=True, width=64, layers=2, heads=2, dropout=0.1):
+    def __init__(self, stats_dim, attention=True, width=64, layers=2, heads=2, dropout=0.1, input_dim=384):
         super().__init__()
         self.attention = attention
-        self.project = nn.Sequential(nn.LayerNorm(384), nn.Linear(384, width), nn.GELU())
+        self.project = nn.Sequential(nn.LayerNorm(input_dim), nn.Linear(input_dim, width), nn.GELU())
         if attention:
             block = nn.TransformerEncoderLayer(width, heads, dim_feedforward=128,
                                                dropout=dropout, batch_first=True,

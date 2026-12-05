@@ -159,7 +159,7 @@ def build_parser():
     parser.add_argument('--statistics-feature-set', choices=['current', 'history', 'current_history'],
                         help='Select current-event statistics, prior history, or both')
     parser.add_argument('--representation', choices=['answers', 'qa'],
-                        help='Text representation for attention recipes')
+                        help='Text representation for attention and fine-tuning recipes')
     parser.add_argument('--tournament-filter', choices=['all', 'screened'],
                         help='Use all eligible snapshot events or remove events flagged by the scheduling screen')
     parser.add_argument('--tournament-exclusions', help='CSV with event_key,event_id,year,tournament,exclude')
@@ -190,8 +190,9 @@ def resolve_config(config, args):
                 'statistics_feature_set', 'representation', 'shuffle_scope', 'shuffle_seed', 'device']:
         if getattr(args, key, None) is not None:
             config[key] = getattr(args, key)
-    if args.representation is not None and config.get('kind') != 'attention':
-        raise ValueError('--representation applies only to attention recipes; linear recipes specify their models')
+    if args.representation is not None and config.get('kind') not in ('attention', 'finetune'):
+        raise ValueError('--representation applies only to attention and fine-tuning recipes; '
+                         'linear recipes specify their models')
     if args.shuffle_scope is not None and config.get('shuffle_training_text'):
         # The CLI scope replaces a legacy recipe's training-only shuffle flag.
         config.pop('shuffle_training_text')
@@ -229,14 +230,21 @@ def main():
         raise ValueError('Use a new run directory; existing results are never overwritten')
     # Fail for missing data/caches/lexicons before reserving a run directory.
     full, _, _, keep, _ = prepare_data(config)
-    if config.get('kind', 'linear') != 'attention' and any(split_model_name(n)[1] for n in config['models']):
+    kind = config.get('kind', 'linear')
+    if kind not in ('linear', 'attention', 'finetune'):
+        raise ValueError(f'Unknown recipe kind: {kind}')
+    if kind == 'finetune':
+        from .finetune import validate_config
+        validate_config(config)
+    if kind == 'linear' and any(split_model_name(n)[1] for n in config['models']):
         from .forward import load_lexicon, subset_names, DEFAULT_LEXICON
         load_lexicon(config.get('forward_lexicon', DEFAULT_LEXICON))
         unknown = {split_model_name(n)[1] for n in config['models']} - set(subset_names()) - {None}
         if unknown:
             raise ValueError(f'Unknown segment subsets: {sorted(unknown)}')
-    representations = ([config.get('representation', 'answers')] if config.get('kind') == 'attention' else
-                       [r for r in ['answers', 'qa'] if any('bert_' + r in n for n in config['models'])])
+    # Fine-tuning encodes raw text itself and needs no embedding cache.
+    representations = ([config.get('representation', 'answers')] if kind == 'attention' else [] if kind == 'finetune'
+                       else [r for r in ['answers', 'qa'] if any('bert_' + r in n for n in config['models'])])
     for representation in representations:
         load_embeddings(config['embeddings'], representation, full, config['data'])
     output.mkdir(parents=True)
@@ -245,9 +253,12 @@ def main():
     config['input_hashes'] = {p.name: sha256(p) for p in Path(config['data']).glob('*') if p.is_file()}
     config['versions'] = {p: importlib.metadata.version(p) for p in ['numpy', 'pandas', 'scikit-learn']}
     (output / 'config.json').write_text(json.dumps(config, indent=2))
-    if config.get('kind', 'linear') == 'attention':
+    if kind == 'attention':
         from .training import train_attention
         train_attention(config, output)
+    elif kind == 'finetune':
+        from .finetune import train_finetune
+        train_finetune(config, output)
     else:
         train_linear(config, output)
 
