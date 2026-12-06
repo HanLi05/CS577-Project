@@ -18,8 +18,13 @@ AUDIT_COLUMNS = ['event_id', 'player_id', 'round', 'reason']
 
 
 def code_revision():
-    return subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True,
-                                   cwd=Path(__file__).resolve().parents[1]).strip()
+    """Git commit for provenance; 'unavailable' outside a git checkout (e.g. the submission zip)."""
+    try:
+        return subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True, stderr=subprocess.DEVNULL,
+                                       cwd=Path(__file__).resolve().parents[1]).strip()
+    except (subprocess.CalledProcessError, FileNotFoundError):
+        return 'unavailable'
+
 
 
 def validate_events(events):

@@ -43,6 +43,11 @@ Year selection filters training and validation examples together while preservin
 saved event splits and earlier scoring history. Existing outputs are never
 overwritten; use `--output PATH` for a repeat run.
 
+For the course submission, `setup.sh` performs the same `uv sync`, `reproduce.sh`
+encodes text and runs the frozen final test, and `uv run python scripts/make_submission.py`
+builds `dist/cs577_golf_interviews.zip`. That zip contains the code, configs, tests,
+decisions and prediction snapshot, with `scripts/submission/README.md` as its README.
+
 ## Running the pipeline
 
 The supplied decision tables select the collection events. Initial downloads can

@@ -7,7 +7,6 @@ import hashlib
 from numbers import Integral
 import argparse
 import importlib.metadata
-import subprocess
 
 import numpy as np
 import pandas as pd
@@ -290,7 +289,8 @@ def main() -> None:
         if sha256(Path(path)) != digest:
             raise ValueError(f'Source artifact changed during analysis: {path}')
     repo = Path(__file__).resolve().parents[1]
-    revision = subprocess.check_output(['git', '-C', str(repo), 'rev-parse', 'HEAD'], text=True).strip()
+    from .history_sources import code_revision
+    revision = code_revision()
     manifest = dict(source_run=str(args.run.resolve()), git_revision=revision,
         code_hashes={str(path.relative_to(repo)): sha256(path) for path in sorted((repo / 'models').glob('*.py'))},
         settings=dict(seeds=[42, 43, 44], random_draws=20, random_seed=42,
