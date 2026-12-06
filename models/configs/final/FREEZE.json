@@ -1,0 +1,30 @@
+{
+  "frozen_at": "2026-12-06T10:56:20+00:00",
+  "note": "Frozen per docs/superpowers/specs/2026-12-06-final-test-design.md before any test output",
+  "configs": {
+    "linear_classification.json": {
+      "sha256": "c0eb2815d2bf61be28597e25a823de24397534f88753d268bf293f250b27a169",
+      "output": "outputs/final_test/linear_classification"
+    },
+    "linear_regression.json": {
+      "sha256": "ccf31b7131cdc1b8cdade9ff0fed40ef79cdc4a4373f25e69f67c384273158d6",
+      "output": "outputs/final_test/linear_regression"
+    },
+    "mlp_classification.json": {
+      "sha256": "c28e3cc96c04a034ab3dd2fa7f9bddc08aa9953d35658e5ab884226704892a7b",
+      "output": "outputs/final_test/mlp_classification"
+    },
+    "mlp_language_classification.json": {
+      "sha256": "944dc8dae0bd620b474e7a50a39633c8c99d40695688d57fa730419e18af0770",
+      "output": "outputs/final_test/mlp_language_classification"
+    },
+    "mlp_language_regression.json": {
+      "sha256": "75496978f692a5c50bc0a4045902c0c98ca3b41af5eae71dd730d6558fd92c1a",
+      "output": "outputs/final_test/mlp_language_regression"
+    },
+    "mlp_regression.json": {
+      "sha256": "1baf76cd9b6aa1bf4136eb058a40dc3674452ee01369c6d5715e98bd5b78a8b1",
+      "output": "outputs/final_test/mlp_regression"
+    }
+  }
+}

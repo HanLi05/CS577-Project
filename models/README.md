@@ -258,6 +258,24 @@ snapshot even in `all` mode. For custom snapshots with additional events, supply
 a covering policy, or use a custom config without `tournament_exclusions` in
 `all` mode. Select custom years explicitly.
 
+### Final held-out test (run once)
+
+The selected models are frozen in `models/configs/final/` before any test output
+([spec](../docs/superpowers/specs/2026-12-06-final-test-design.md)):
+
+```bash
+uv run --extra models python -m models.final_test freeze      # once; writes FREEZE.json (done 2026-12-06)
+uv run --extra models python -m models.final_test run         # trains each frozen config once
+uv run --extra models python -m models.final_test summarize   # outputs/final_test/summary.{json,md}
+```
+
+`run` refuses any config whose hash changed and never repeats a completed config.
+`outputs/final_test/LOCK.json` records each config's status. Existing
+`predictions.csv` also blocks a rerun, so test results cannot be regenerated after
+inspection. `summarize` reports all 30 test events and the 12 never-inspected
+2021–2024 events. It gives 95% event-bootstrap intervals for each model and for
+the pre-registered paired comparisons. Neural results are the mean ± SD over seeds.
+
 ## Outputs, evaluation, and blending
 
 Default paths distinguish ranges, sparse selections, and experiment choices:

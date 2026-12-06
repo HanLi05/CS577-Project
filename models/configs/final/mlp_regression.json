@@ -1,0 +1,58 @@
+{
+  "data": "outputs/datasets/2015_2025_history_v1",
+  "embeddings": "outputs/embeddings/2015_2025_history_v1",
+  "kind": "attention",
+  "task": "regression",
+  "outcome": "next",
+  "representation": "answers",
+  "statistics_feature_set": "current_history",
+  "development_only": false,
+  "pooling": [
+    "mean_pool",
+    "attention"
+  ],
+  "seeds": [
+    42,
+    43,
+    44
+  ],
+  "architecture": {
+    "width": 64,
+    "layers": 2,
+    "heads": 2,
+    "dropout": 0.3,
+    "hidden": 128
+  },
+  "training": {
+    "learning_rate": 0.0003,
+    "weight_decay": 0.01,
+    "batch_size": 64,
+    "max_epochs": 30,
+    "patience": 5
+  },
+  "tournament_filter": "all",
+  "tournament_exclusions": "data/decisions/pga_tournament_exclusions.csv",
+  "years": [
+    2015,
+    2016,
+    2017,
+    2018,
+    2019,
+    2020,
+    2021,
+    2022,
+    2023,
+    2024,
+    2025
+  ],
+  "tuning": {
+    "grid": "models/configs/grids/mlp_grid.json",
+    "selected_trial": 21,
+    "metric": "MAE",
+    "tuning_seeds": [
+      42
+    ],
+    "note": "Selected for mean pooling on validation; attention shares the settings for a matched comparison"
+  },
+  "output": "outputs/final_test/mlp_regression"
+}

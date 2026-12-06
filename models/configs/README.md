@@ -27,6 +27,15 @@ choices without requiring duplicate configs. Any recipe accepts
 Tuned recipes record their grid and selected trial under `tuning`
 ([grids/mlp_grid.json](grids/mlp_grid.json)). Forward recipes also set `forward_lexicon` and `subset_seed` (for `random_matched`).
 
+## Final test configs (`final/`)
+
+[`final/`](final/) holds the six configs frozen for the single held-out test
+evaluation (linear, tuned neural with statistics, tuned neural language-only, for
+each task). They have `development_only: false` and fixed outputs under
+`outputs/final_test/`. [`final/FREEZE.json`](final/FREEZE.json) records their hashes;
+**do not edit them**. Run them only through `python -m models.final_test`
+([spec](../../docs/superpowers/specs/2026-12-06-final-test-design.md)).
+
 For a custom JSON config, set `years` to an integer list or use `start_year` /
 `end_year`, never both. `output_template` derives paths from years and options;
 `--output` overrides it. A legacy config with no year selection uses its whole
