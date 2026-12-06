@@ -1,7 +1,7 @@
 # Modeling guide
 
 Run commands from the repository root after [installing the environment](../README.md#setup-and-first-run).
-The eleven [active configs](configs/README.md) default to **2015–2025**, the expanded
+The thirteen [active configs](configs/README.md) default to **2015–2025**, the expanded
 snapshot, and validation-only evaluation. [Results](../reports/README.md) and
 [historical reproduction](HISTORICAL.md) are documented separately.
 
@@ -74,7 +74,7 @@ excluded from active fits, predictions, and exported outcome labels.
 
 | Option | Values / default |
 |---|---|
-| `--statistics-feature-set` | `current`, `history`, `current_history` (predictive recipe default) |
+| `--statistics-feature-set` | `current`, `history`, `current_history` (predictive recipe default); `none` = language-only neural model |
 | `--tournament-filter` | `all` (default), `screened` |
 | `--representation` | `answers` (default), `qa`; attention and fine-tuning recipes only |
 | `--output` | Fresh run directory; otherwise derived from the selected options |
@@ -159,6 +159,38 @@ The sample contains training-split segments only. Fill each category column in
 `annotate_me.csv` with 1 or 0; `predicted_key.csv` holds the lexicon's tags. Revise
 the lexicon only against this sample, never against model metrics, and save
 revisions as a new version file.
+
+### Neural tuning and language-only MLPs
+
+The proposal tunes learning rate, regularization, dropout and hidden size on
+validation data. `models.tune` runs a grid of ordinary `models.train` trials for a
+neural recipe and writes `trials.csv` and `selected_config.json`. The selected
+setting comes from the best mean validation MAE or macro-F1 over the tuning seeds,
+and the selected config uses the full seed list:
+
+```bash
+uv run --extra models python -m models.tune --config models/configs/attention_regression.json \
+  --grid models/configs/grids/mlp_grid.json --output outputs/tuning/mlp_regression
+```
+
+Grid keys are dotted config paths, for example `training.learning_rate` or
+`architecture.hidden` (the MLP head's hidden width, default 32). Tuning refuses
+recipes that are not development-only. `--statistics-feature-set none` trains the
+same neural model on language alone, for experiment 1's statistics-only /
+language-only / combined comparison.
+
+### Interpretability (validation only)
+
+```bash
+# Learned attention weight per segment, by forward-looking category (1.0 = uniform).
+uv run --extra models python -m models.interpret weights RUN --output outputs/interpret/weights
+# Residuals by stage, round, history and current score, plus the largest errors.
+uv run --extra models python -m models.interpret residuals RUN --model combined_tfidf_qa --output outputs/interpret/residuals
+# Top TF-IDF coefficients of a linear text model.
+uv run --extra models python -m models.interpret coefficients RUN --model tfidf_qa --output outputs/interpret/coef
+```
+
+Each command refuses runs that are not development-only, and writes CSV tables plus `summary.md`.
 
 ### Fine-tuned encoder (proposal experiment 5)
 
@@ -246,6 +278,7 @@ across year selections also reflect different evaluation populations.
 | `features.py`, `text_encoder.py` | Training-fitted features and frozen embeddings |
 | `forward.py` | Forward-looking segment tags, subsets, blind manual check |
 | `finetune.py` | Frozen vs. fine-tuned MiniLM with the mean-pooling head |
+| `tune.py`, `interpret.py` | Validation grid search; attention weights, residuals, coefficients |
 | `device.py` | CPU/CUDA selection for neural training and encoding |
 | `train.py`, `linear.py` | CLI/config resolution and linear fitting |
 | `attention.py`, `training.py` | Neural models and shared training loop |
