@@ -13,10 +13,10 @@ Spec: [2026-12-06-final-test-design.md](../specs/2026-12-06-final-test-design.md
 
 ## Task 2: Run once
 
-- [ ] `python -m models.final_test run` (the user starts it; it cannot be repeated).
-- [ ] `python -m models.final_test summarize`.
+- [x] `python -m models.final_test run` (started by the user 2026-12-06; all six completed).
+- [x] `python -m models.final_test summarize`.
 
 ## Task 3: Report
 
-- [ ] `reports/final_test.md`: results against the pre-stated expectations, both populations, intervals.
+- [x] `reports/final_test.md`: results against the pre-stated expectations, both populations, intervals.
 - [ ] Update `reports/README.md`, `README.md`, and the `proposal.md` status banner; archive the final configs.

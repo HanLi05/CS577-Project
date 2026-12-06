@@ -27,7 +27,7 @@ plus history, and learned attention has no consistent advantage over mean poolin
 | Forward-looking extractor audit (exp. 6) | Frozen rule tags vs. LLM semantic labels; original training snapshot | [LLM-assisted audit](forward_llm_audit.md) |
 | Player-specific language control (exp. 7) | Any recipe with `--shuffle-scope event_round --shuffle-seed N` | [Player shuffle](player_shuffle.md) |
 | Timing errors and other known limitations | — | [Limitations](limitations.md) |
-| Final held-out test, run once (frozen spec) | `models/configs/final/`; `python -m models.final_test` | Pending; [spec](../docs/superpowers/specs/2026-12-06-final-test-design.md) |
+| Final held-out test, run once (frozen spec) | `models/configs/final/`; `python -m models.final_test` | [Final test](final_test.md) ([spec](../docs/superpowers/specs/2026-12-06-final-test-design.md)) |
 | Completed-round diagnostics | `control_relative.json`, `control_strokes.json`, `control_shuffled.json` | [Controls](history_2025.md#completed-round-diagnostic-controls) |
 
 Recipes live in `models/configs/`. The default is every year from 2015 through
