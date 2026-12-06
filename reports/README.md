@@ -22,7 +22,8 @@ plus history, and learned attention has no consistent advantage over mean poolin
 | Attention weights, residuals, text coefficients | `python -m models.interpret` | [Interpretability](interpretability.md) |
 | Frozen vs. fine-tuned encoder (exp. 5) | `finetune_regression.json`, `finetune_classification.json` | [Fine-tuning](finetune.md) |
 | Joint-target fine-tuning pilot (exp. 5) | `python -m models.finetune_joint`; distinct single-seed setup | [Pilot comparison](interview_language_followup.md#supervised-minilm-fine-tuning) |
-| Forward/non-forward text and category removal (exp. 6) | TF-IDF variants of `forward_regression.json` and `forward_classification.json` | [Language follow-up](interview_language_followup.md#forward-looking-text-and-the-player-specific-control) |
+| Forward-looking vs. retrospective language, size-matched control, category removal, tagger accuracy (exp. 6) | `forward_regression.json`, `forward_classification.json`; TF-IDF and MiniLM | [Forward-looking](forward_looking.md) |
+| Forward/non-forward text and category removal (exp. 6, earlier) | TF-IDF variants of `forward_regression.json` and `forward_classification.json` | [Language follow-up](interview_language_followup.md#forward-looking-text-and-the-player-specific-control) |
 | Forward-looking extractor audit (exp. 6) | Frozen rule tags vs. LLM semantic labels; original training snapshot | [LLM-assisted audit](forward_llm_audit.md) |
 | Player-specific language control (exp. 7) | Any recipe with `--shuffle-scope event_round --shuffle-seed N` | [Player shuffle](player_shuffle.md) |
 | Completed-round diagnostics | `control_relative.json`, `control_strokes.json`, `control_shuffled.json` | [Controls](history_2025.md#completed-round-diagnostic-controls) |

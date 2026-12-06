@@ -47,15 +47,15 @@ recipes.
 
 ## Task 3: Manual validation (needs the rebuilt snapshot)
 
-- [ ] `python -m models.forward summary --data <snapshot>`: record coverage.
-- [ ] `python -m models.forward sample --data <snapshot> --output outputs/audits/forward_v1`.
-- [ ] Annotate `annotate_me.csv` blind, then run `python -m models.forward score outputs/audits/forward_v1`.
-- [ ] Record precision/recall in the report. Freeze v1, or save v2 and re-sample.
+- [x] `python -m models.forward summary --data <snapshot>`: record coverage.
+- [x] `python -m models.forward sample --data <snapshot> --output outputs/audits/forward_v1`.
+- [x] Annotate `annotate_me.csv` blind, then run `python -m models.forward score outputs/audits/forward_v1`.
+- [x] Record precision/recall in the report. Freeze v1, or save v2 and re-sample.
 
 ## Task 4: Experiment 6 runs and report
 
-- [ ] Run both forward recipes, in `all` mode, plus `screened` if time allows.
-- [ ] Optionally rerun with `--shuffle-scope event_round` (several seeds) for experiment 7 on subsets.
-- [ ] Write `reports/forward_looking.md`: coverage, manual accuracy, full vs. forward
+- [x] Run both forward recipes, in `all` mode, plus `screened` if time allows.
+- [ ] (Skipped; experiment 7 already covers it in player_shuffle.md) Optionally rerun with `--shuffle-scope event_round` (several seeds) for experiment 7 on subsets.
+- [x] Write `reports/forward_looking.md`: coverage, manual accuracy, full vs. forward
   vs. non-forward vs. random-matched, category ablations, and limitations.
-- [ ] Link it from `reports/README.md`.
+- [x] Link it from `reports/README.md`.

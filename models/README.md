@@ -161,6 +161,9 @@ The sample contains training-split segments only. Fill each category column in
 the lexicon only against this sample, never against model metrics, and save
 revisions as a new version file.
 
+v1 was scored on the sample and frozen unchanged; results are in
+[reports/forward_looking.md](../reports/forward_looking.md).
+
 ### Neural tuning and language-only MLPs
 
 The proposal tunes learning rate, regularization, dropout and hidden size on
