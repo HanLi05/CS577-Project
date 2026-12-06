@@ -1,6 +1,6 @@
 # Active configs
 
-All eleven recipes use the expanded snapshot, **2015–2025** by default, and
+All thirteen recipes use the expanded snapshot, **2015–2025** by default, and
 validation-only evaluation. See [training and year selection](../README.md#train-and-select-years)
 for commands and [experiment options](../README.md#experiment-options) for overrides.
 
@@ -12,6 +12,8 @@ for commands and [experiment options](../README.md#experiment-options) for overr
 | [attention_classification.json](attention_classification.json) | Mean pooling vs. learned attention, classification |
 | [forward_regression.json](forward_regression.json) | Experiment 6: full vs. forward-looking, non-forward, length-matched random and category-ablated segments (Ridge) |
 | [forward_classification.json](forward_classification.json) | The same segment comparison for improvement classification (logistic) |
+| [mlp_regression.json](mlp_regression.json) | Validation-tuned MLP (mean pooling) and attention with identical settings; add `--statistics-feature-set none` for language-only |
+| [mlp_classification.json](mlp_classification.json) | The same tuned comparison for improvement classification |
 | [finetune_regression.json](finetune_regression.json) | Experiment 5: frozen vs. top-2-layer fine-tuned MiniLM, mean-pool head, regression |
 | [finetune_classification.json](finetune_classification.json) | The same comparison for improvement classification |
 | [control_relative.json](control_relative.json) | Completed-round field-relative diagnostic |
@@ -22,7 +24,8 @@ Predictive recipes default to `current_history`; attention defaults to `answers`
 All recipes default to unscreened (`all`) events. CLI options override these
 choices without requiring duplicate configs. Any recipe accepts
 `--shuffle-scope event_round --shuffle-seed N` for the player-specific language control.
-Forward recipes also set `forward_lexicon` and `subset_seed` (for `random_matched`).
+Tuned recipes record their grid and selected trial under `tuning`
+([grids/mlp_grid.json](grids/mlp_grid.json)). Forward recipes also set `forward_lexicon` and `subset_seed` (for `random_matched`).
 
 For a custom JSON config, set `years` to an integer list or use `start_year` /
 `end_year`, never both. `output_template` derives paths from years and options;

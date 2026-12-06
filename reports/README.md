@@ -18,6 +18,8 @@ plus history, and learned attention has no consistent advantage over mean poolin
 | Attention-guided answer deletion and qualitative errors | Fixed saved regression checkpoints; top/bottom/random/length controls | [Ablation and case analysis](attention_ablation.md) |
 | Scheduling screen | `--tournament-filter all` or `screened` on the same recipe | All/screened columns in the tables above |
 | Independent text/statistics blend | `python -m models.blend` on matching runs | [Blending](history_2025.md#independent-qa-tf-idf-blending) |
+| Tuned neural models; statistics vs. language vs. combined (exps. 1, 4) | `mlp_regression.json`, `mlp_classification.json`; `--statistics-feature-set none` | [Tuning](mlp_tuning.md) |
+| Attention weights, residuals, text coefficients | `python -m models.interpret` | [Interpretability](interpretability.md) |
 | Frozen vs. fine-tuned encoder (exp. 5) | `finetune_regression.json`, `finetune_classification.json` | [Fine-tuning](finetune.md) |
 | Joint-target fine-tuning pilot (exp. 5) | `python -m models.finetune_joint`; distinct single-seed setup | [Pilot comparison](interview_language_followup.md#supervised-minilm-fine-tuning) |
 | Forward/non-forward text and category removal (exp. 6) | TF-IDF variants of `forward_regression.json` and `forward_classification.json` | [Language follow-up](interview_language_followup.md#forward-looking-text-and-the-player-specific-control) |

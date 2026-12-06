@@ -4,7 +4,7 @@ import torch
 from torch import nn
 
 class InterviewModel(nn.Module):
-    def __init__(self, stats_dim, attention=True, width=64, layers=2, heads=2, dropout=0.1, input_dim=384):
+    def __init__(self, stats_dim, attention=True, width=64, layers=2, heads=2, dropout=0.1, input_dim=384, hidden=32):
         super().__init__()
         self.attention = attention
         self.project = nn.Sequential(nn.LayerNorm(input_dim), nn.Linear(input_dim, width), nn.GELU())
@@ -15,8 +15,8 @@ class InterviewModel(nn.Module):
             self.encoder = nn.TransformerEncoder(block, layers, enable_nested_tensor=False)
             self.score = nn.Sequential(nn.Linear(width, 32), nn.Tanh(), nn.Linear(32, 1))
             self.final_norm = nn.LayerNorm(width)
-        self.head = nn.Sequential(nn.Linear(width + stats_dim, 32), nn.ReLU(),
-                                  nn.Dropout(dropout), nn.Linear(32, 1))
+        self.head = nn.Sequential(nn.Linear(width + stats_dim, hidden), nn.ReLU(),
+                                  nn.Dropout(dropout), nn.Linear(hidden, 1))
 
     def forward(self, answers, padding, stats, return_weights=False):
         """padding=True marks padding, never a real answer."""

@@ -156,8 +156,8 @@ def build_parser():
                         help='Select any prediction years, e.g. 2015 2018 2022 2025; cannot combine with a range')
     parser.add_argument('--start-year', type=int, help='First prediction year of an inclusive range (default 2015)')
     parser.add_argument('--end-year', type=int, help='Last prediction year of an inclusive range (default 2025)')
-    parser.add_argument('--statistics-feature-set', choices=['current', 'history', 'current_history'],
-                        help='Select current-event statistics, prior history, or both')
+    parser.add_argument('--statistics-feature-set', choices=['current', 'history', 'current_history', 'none'],
+                        help='Select current-event statistics, prior history, both, or none (neural language-only)')
     parser.add_argument('--representation', choices=['answers', 'qa'],
                         help='Text representation for attention and fine-tuning recipes')
     parser.add_argument('--tournament-filter', choices=['all', 'screened'],
@@ -222,8 +222,11 @@ def main():
     if config['task'] not in ['regression', 'classification']:
         raise ValueError('task must be regression or classification')
     feature_set = config.get('statistics_feature_set', 'current')
-    if feature_set not in {'current', 'history', 'current_history'}:
+    if feature_set not in {'current', 'history', 'current_history', 'none'}:
         raise ValueError(f'Unknown statistics feature set: {feature_set}')
+    if feature_set == 'none' and config.get('kind', 'linear') != 'attention':
+        raise ValueError("statistics_feature_set 'none' applies only to neural attention/mean-pool recipes; "
+                         'linear recipes list language-only models explicitly')
     config = freeze_screening(config)
     output = Path(config['output'])
     if output.exists():
