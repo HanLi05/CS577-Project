@@ -3,9 +3,9 @@
 Completed 2026-12-05 on the [rebuilt 2015–2025 artifacts](rebuild_2026_12_05.md).
 All analyses use **validation rows only**, through `python -m models.interpret`,
 which refuses non-development runs. Forward-looking categories use
-`forward_lexicon_v1`, which has **not yet been manually validated**. The
-attention-by-category table should be re-checked once the lexicon is frozen
-(see [forward-looking design](../docs/superpowers/specs/2026-12-04-forward-looking-design.md)).
+`forward_lexicon_v1`, frozen unchanged after the blind sample check in
+[forward_looking.md](forward_looking.md#tagger-accuracy) (any-forward precision
+0.84, recall 0.92), so the attention-by-category table below stands.
 
 ## Learned attention is nearly uniform
 
@@ -92,7 +92,7 @@ third round". It is one of the three confirmed conflicts in
 
 ## Limits
 
-Validation data was also used for tuning. The lexicon is unvalidated v1.
+Validation data was also used for tuning. Per-category tags are noisy (strategy F1 0.57; see [forward_looking.md](forward_looking.md#tagger-accuracy)).
 Coefficients from correlated n-grams are descriptive, not causal. Transcript
 reading covered the ten largest regression errors only.
 

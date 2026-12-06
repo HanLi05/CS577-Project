@@ -149,6 +149,7 @@ Interviews with no retained segment keep a zero language vector plus a
 uv run --extra models python -m models.forward summary --data outputs/datasets/2015_2025_history_v1
 uv run --extra models python -m models.forward sample \
   --data outputs/datasets/2015_2025_history_v1 --output outputs/audits/forward_v1
+uv run --extra models python -m models.forward annotate outputs/audits/forward_v1   # interactive, resumable
 uv run --extra models python -m models.forward score outputs/audits/forward_v1
 
 uv run --extra models python -m models.train --config models/configs/forward_regression.json

@@ -185,6 +185,71 @@ def score_sample(annotations, key):
     return dict(segments=len(merged), metrics=result)
 
 
+KEYS = {'c': 'confidence', 'p': 'physical_condition', 'r': 'preparation', 's': 'strategy', 'u': 'upcoming_rounds'}
+GUIDE = """Label what the PLAYER means about THEMSELVES (not keywords; other players or past years = 0):
+  c  confidence          belief, comfort, trust, nerves, pressure, mental state
+  p  physical_condition  injury, pain, fatigue, illness, energy, sleep/rest, their body
+  r  preparation         practice, coaching, swing work, getting ready (incl. past prep for this event)
+  s  strategy            game plan, aggressive vs. conservative, course management, club/target choice
+  u  upcoming_rounds     expectations/goals/plans for the REST OF THIS TOURNAMENT
+Type the letters that apply (e.g. "cu"), "-" or "0" for none, "b" back, "q" save and quit.
+Add a note after "#", e.g. "u # ambiguous: talks about next week"."""
+
+
+def parse_labels(reply):
+    """'cu # note' -> ({category: 0/1}, note); '-' or '0' -> all zero; raises on unknown letters."""
+    labels, _, note = reply.partition('#')
+    labels = labels.strip().lower().replace(' ', '').replace(',', '')
+    if labels in ('-', '0', 'none'):
+        labels = ''
+    unknown = set(labels) - set(KEYS)
+    if unknown:
+        raise ValueError(f"Unknown letters: {''.join(sorted(unknown))}")
+    return {category: int(key in labels) for key, category in KEYS.items()}, note.strip()
+
+
+def annotate(sample_dir, ask=input, show=print, width=100):
+    """Interactive blind labelling of annotate_me.csv. Saves after every row; never reads the key."""
+    import textwrap
+    path = Path(sample_dir) / 'annotate_me.csv'
+    frame = pd.read_csv(path, dtype={'sample_id': str}, keep_default_na=False)
+    for category in CATEGORIES:
+        frame[category] = frame[category].astype(str)
+    frame['notes'] = frame['notes'].astype(str)
+    done = lambda i: all(frame.at[i, c] in ('0', '1') for c in CATEGORIES)
+    show(GUIDE)
+    position = next((i for i in range(len(frame)) if not done(i)), len(frame))
+    while position < len(frame):
+        row = frame.iloc[position]
+        show('\n' + '=' * width)
+        show(f"[{position + 1}/{len(frame)}]  {sum(done(i) for i in range(len(frame)))} labelled")
+        show('Q: ' + textwrap.fill(row.question or '(no question)', width, subsequent_indent='   '))
+        show('A: ' + textwrap.fill(row.answer, width, subsequent_indent='   '))
+        if done(position):
+            show('Current: ' + (''.join(k for k, c in KEYS.items() if frame.at[position, c] == '1') or '-'))
+        reply = ask('labels> ').strip()
+        if reply.lower() == 'q':
+            break
+        if reply.lower() == 'b':
+            position = max(0, position - 1)
+            continue
+        try:
+            labels, note = parse_labels(reply)
+        except ValueError as error:
+            show(f'  {error}. {GUIDE.splitlines()[-2]}')
+            continue
+        for category, value in labels.items():
+            frame.at[position, category] = str(value)
+        if note:
+            frame.at[position, 'notes'] = note
+        frame.to_csv(path, index=False)
+        position += 1
+    remaining = sum(not done(i) for i in range(len(frame)))
+    show(f'\nSaved {path}. {len(frame) - remaining}/{len(frame)} labelled.'
+         + (' Run: python -m models.forward score ' + str(sample_dir) if not remaining else ' Run annotate again to resume.'))
+    return remaining
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest='command', required=True)
@@ -197,6 +262,8 @@ def main():
     score = commands.add_parser('score', help='Score completed annotations against the hidden key')
     score.add_argument('sample_dir')
     score.add_argument('--annotations', help='Default: SAMPLE_DIR/annotate_me.csv')
+    label = commands.add_parser('annotate', help='Interactively label the blind sample (resumable)')
+    label.add_argument('sample_dir')
     summary = commands.add_parser('summary', help='Tag coverage over training and validation interviews')
     summary.add_argument('--data', required=True)
     summary.add_argument('--lexicon', default=DEFAULT_LEXICON)
@@ -204,6 +271,8 @@ def main():
     if args.command == 'sample':
         path = export_sample(args.data, args.output, args.lexicon, args.per_stratum, args.seed)
         print(f'Annotate {path / "annotate_me.csv"}; keep predicted_key.csv closed until finished.')
+    elif args.command == 'annotate':
+        annotate(args.sample_dir)
     elif args.command == 'score':
         directory = Path(args.sample_dir)
         result = score_sample(args.annotations or directory / 'annotate_me.csv', directory / 'predicted_key.csv')

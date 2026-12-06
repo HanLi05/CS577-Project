@@ -180,3 +180,24 @@ def test_blind_sample_hides_tags_and_scores_round_trip(tmp_path):
     flipped.to_csv(tmp_path / 'flipped.csv', index=False)
     worse = score_sample(tmp_path / 'flipped.csv', sample / 'predicted_key.csv')['metrics']['upcoming_rounds']
     assert worse['F1'] in (None, 0.)
+
+
+def test_interactive_annotation_is_resumable_and_scores(tmp_path):
+    from models.forward import annotate, parse_labels
+    assert parse_labels('cu # unsure')[0]['upcoming_rounds'] == 1 and parse_labels('cu # unsure')[1] == 'unsure'
+    assert sum(parse_labels('-')[0].values()) == 0
+    with pytest.raises(ValueError):
+        parse_labels('xz')
+    source, _ = multi_segment_fixture(tmp_path)
+    sample = export_sample(source, tmp_path / 'sample', per_stratum=2, seed=3)
+    total = len(pd.read_csv(sample / 'annotate_me.csv'))
+    replies = iter(['zz', 'cu # odd one', 'b', 'p', 'q'])  # bad input, label, go back, relabel, quit
+    shown = []
+    assert annotate(sample, ask=lambda _: next(replies), show=shown.append) == total - 1
+    saved = pd.read_csv(sample / 'annotate_me.csv', dtype={'sample_id': str}, keep_default_na=False)
+    assert str(saved.loc[0, 'physical_condition']) == '1' and str(saved.loc[0, 'upcoming_rounds']) == '0'
+    assert saved.loc[0, 'notes'] == 'odd one' and not any('predicted' in str(s) for s in shown[1:])
+    remaining = iter(['-'] * (total - 1))
+    assert annotate(sample, ask=lambda _: next(remaining), show=shown.append) == 0
+    result = score_sample(sample / 'annotate_me.csv', sample / 'predicted_key.csv')
+    assert result['segments'] == total
