@@ -51,9 +51,13 @@ def train_attention(config, output):
     selected = np.flatnonzero(keep)
     train_rows = data.split.eq('train').to_numpy()
     validation_rows = data.split.eq('validation').to_numpy()
-    transform = statistics_transformer(config.get('statistics_feature_set', 'current')).fit(
-        data.loc[train_rows])
-    numeric = transform.transform(data).astype(np.float32)
+    if config.get('statistics_feature_set', 'current') == 'none':
+        # Language-only neural model (proposal: MLPs with *optional* statistical features).
+        transform, numeric = None, np.zeros((len(data), 0), dtype=np.float32)
+    else:
+        transform = statistics_transformer(config.get('statistics_feature_set', 'current')).fit(
+            data.loc[train_rows])
+        numeric = transform.transform(data).astype(np.float32)
     stats = np.zeros((len(full), numeric.shape[1]), dtype=np.float32)
     stats[selected] = numeric
     regression = config['task'] == 'regression'
