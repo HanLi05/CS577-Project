@@ -58,6 +58,39 @@ On the unseen events, adding language to linear statistics gives
 For classification, Δmacro-F1 is +0.0142 [+0.0000, +0.0300] for TF-IDF and
 +0.0144 [−0.0002, +0.0274] for MiniLM.
 
+## Frozen versus fine-tuned encoder (experiment 5)
+
+The saved [experiment 5](finetune.md) checkpoints (`frozen` and `finetune_top2`, seeds
+42–44) were applied to the same test rows without retraining. Each checkpoint keeps its
+training-fitted statistics transform, validation-selected epoch and, for classification,
+its validation-selected threshold. The statistics row is the linear run above. Intervals
+use the same 95% event-clustered bootstrap (2,000 draws). Recomputed validation
+predictions match the saved runs (regression exactly; classification probabilities
+within 0.002, identical labels).
+
+| Model | Regression MAE, all test | Unseen 2021–24 | Macro-F1, all test | Unseen 2021–24 |
+|---|---:|---:|---:|---:|
+| Statistics (linear) | **2.2958** | **2.2934** | **0.7310** | **0.6939** |
+| Frozen MiniLM + statistics | 2.3167 ± 0.0060 | 2.3124 ± 0.0085 | 0.7299 ± 0.0089 | 0.6861 ± 0.0110 |
+| Fine-tuned top 2 layers + statistics | 2.3100 ± 0.0123 | 2.3039 ± 0.0139 | 0.7233 ± 0.0106 | 0.6814 ± 0.0043 |
+
+| Comparison (all test; 95% interval) | ΔMAE | Δmacro-F1 |
+|---|---:|---:|
+| Fine-tuned − frozen | −0.0067 [−0.0145, +0.0007] | −0.0066 [−0.0212, +0.0152] |
+| Frozen − statistics | +0.0209 [+0.0078, +0.0346] (worse) | −0.0011 [−0.0362, +0.0251] |
+| Fine-tuned − statistics | +0.0142 [+0.0013, +0.0284] (worse) | −0.0077 [−0.0314, +0.0143] |
+
+On the unseen events, fine-tuned − frozen is ΔMAE −0.0085 [−0.0230, +0.0037] and
+Δmacro-F1 −0.0047 [−0.0291, +0.0420]. Fine-tuning is slightly better than the frozen
+encoder for regression and slightly worse for classification, and every fine-tuned −
+frozen interval includes zero. Neither encoder beats linear statistics. On all test events both are
+significantly worse for regression (on the unseen events, only the frozen encoder's
+interval excludes zero), and neither differs significantly for classification.
+
+Outputs: `outputs/final_test/finetune/` (`summary.json`, per-task test predictions and
+the scoring script `finetune_test.py`). Reproduce from the repository root with
+`uv run --extra models python outputs/final_test/finetune/finetune_test.py --output <new directory>`.
+
 ## Against the stated expectations
 
 | Expectation (from validation) | Test outcome |
