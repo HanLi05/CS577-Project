@@ -87,9 +87,9 @@ frozen interval includes zero. Neither encoder beats linear statistics. On all t
 significantly worse for regression (on the unseen events, only the frozen encoder's
 interval excludes zero), and neither differs significantly for classification.
 
-Outputs: `outputs/final_test/finetune/` (`summary.json`, per-task test predictions and
-the scoring script `finetune_test.py`). Reproduce from the repository root with
-`uv run --extra models python outputs/final_test/finetune/finetune_test.py --output <new directory>`.
+Outputs: `outputs/final_test/finetune/` (`summary.json`, `summary.md` and per-task test
+predictions). Reproduce from the repository root with
+`uv run --extra models python -m models.finetune_test` (`models/finetune_test.py`).
 
 ## Against the stated expectations
 

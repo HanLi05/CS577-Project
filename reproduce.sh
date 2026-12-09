@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Reproduce the report's headline results from the included prediction snapshot.
-#   ./reproduce.sh            encode text, run the frozen final test, print the summary
+#   ./reproduce.sh            encode text, run the frozen final test, score frozen vs. fine-tuned
+#                             MiniLM on the test set, print the summaries
 #   ./reproduce.sh --all      also rerun every validation experiment (exps. 1-7)
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -38,3 +39,15 @@ fi
 # 3. Held-out test, frozen configs, run once (a completed run is never repeated).
 $RUN models.final_test run
 $RUN models.final_test summarize
+
+# 4. Frozen vs. fine-tuned MiniLM on the test set (exp. 5): train the checkpoints if they are
+#    missing (about 15-20 min per task on an RTX 3070), then score them on the test split.
+for t in regression classification; do
+  if [ ! -f "outputs/runs/2015_2025/finetune_${t}_answers_current_history_all/config.json" ]; then
+    $RUN models.train --config models/configs/finetune_$t.json
+  fi
+done
+if [ ! -f outputs/final_test/finetune/summary.json ]; then
+  $RUN models.finetune_test --output outputs/final_test/finetune
+fi
+echo "Final test tables: outputs/final_test/summary.md and outputs/final_test/finetune/summary.md"

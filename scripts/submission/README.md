@@ -36,7 +36,7 @@ event-grouped 80/10/10 splits, statistics and past-only player history.
 Training starts from it directly, so you don't have to re-scrape the sources.
 
 ```bash
-./reproduce.sh        # encode text (MiniLM), run the frozen final test once, print the summary
+./reproduce.sh        # encode text (MiniLM), run the final test once, score frozen vs. fine-tuned MiniLM on test
 ./reproduce.sh --all  # also rerun every validation experiment (experiments 1-7)
 ```
 
@@ -46,6 +46,9 @@ Training starts from it directly, so you don't have to re-scrape the sources.
 - **Step 3** trains the six frozen final configs in `models/configs/final/`. Their
   hashes are pinned in `FREEZE.json`. Outputs go to `outputs/final_test/`, and the
   tables to `outputs/final_test/summary.md`.
+- **Step 4** trains the experiment 5 frozen and fine-tuned MiniLM checkpoints if they
+  are missing (about 35 minutes on an RTX 3070), then scores them on the test split
+  with `models.finetune_test`. Tables go to `outputs/final_test/finetune/summary.md`.
 - **Results can differ in the last decimal places from the report** on other
   hardware and in re-encoded vectors, mainly for the neural models.
 
@@ -67,9 +70,11 @@ outputs are never overwritten. Pass `--output PATH` to repeat a run.
 | Player-shuffle control (exp. 7) | `models.train --config models/configs/regression.json --shuffle-scope event_round --shuffle-seed 1` (repeat seeds) |
 | Attention weights, residuals, coefficients | `models.interpret {weights,residuals,coefficients} ...` on a run directory |
 | Final held-out test | `models.final_test run` then `models.final_test summarize` |
+| Frozen vs. fine-tuned MiniLM on the test set (exp. 5) | `models.finetune_test` (after the exp. 5 runs and the final test) |
 
 All development runs evaluate on validation only (`development_only: true`); test
-rows are excluded before fitting. Only `models.final_test` touches the test split.
+rows are excluded before fitting. Only `models.final_test` and `models.finetune_test`
+touch the test split.
 
 ## 3. Full pipeline from raw sources (optional, hours)
 
@@ -106,6 +111,7 @@ models/                  Dataset building, history features, text encoding, feat
   finetune.py, tune.py   Fine-tuned encoder; validation hyperparameter grid
   interpret.py           Attention weights, residual analysis, text coefficients
   final_test.py          Frozen one-time test evaluation with event-bootstrap intervals
+  finetune_test.py       Test scoring of the experiment 5 frozen and fine-tuned checkpoints
   configs/               Experiment recipes; final/ holds the frozen test configs
 data/decisions/          Versioned decisions: events, player approvals, splits, lexicon, screening
 outputs/datasets/        Included prediction snapshot (generated outputs also go under outputs/)

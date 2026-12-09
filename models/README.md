@@ -276,6 +276,16 @@ inspection. `summarize` reports all 30 test events and the 12 never-inspected
 2021–2024 events. It gives 95% event-bootstrap intervals for each model and for
 the pre-registered paired comparisons. Neural results are the mean ± SD over seeds.
 
+The experiment 5 frozen and fine-tuned MiniLM checkpoints are scored on the same test
+rows by `models.finetune_test`, after the two `finetune_*` runs and the final test:
+
+```bash
+uv run --extra models python -m models.finetune_test   # outputs/final_test/finetune/summary.{json,md}
+```
+
+It loads each saved checkpoint without retraining and first checks that the recomputed
+validation predictions match the saved run.
+
 ## Outputs, evaluation, and blending
 
 Default paths distinguish ranges, sparse selections, and experiment choices:
